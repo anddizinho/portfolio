@@ -35,8 +35,6 @@ function Backdrop({ video, poster }: { video: string; poster: string }) {
   return <div className="bio-backdrop" aria-hidden="true">
     {poster && <Image src={poster} alt="" fill sizes="100vw" loading="eager" />}
     {video && <video ref={motion} src={sitePath(video)} poster={sitePath(poster || undefined)} muted playsInline loop preload="metadata" />}
-    <div className="bio-stage-sigil bio-stage-sigil-near" />
-    <div className="bio-stage-sigil bio-stage-sigil-far" />
   </div>;
 }
 
@@ -108,7 +106,7 @@ function Today() {
     const timer = window.setInterval(update, 60_000);
     return () => window.clearInterval(timer);
   }, []);
-  return <time className="bio-date" suppressHydrationWarning>{date ?? posterDate()}</time>;
+  return <time className="bio-date" suppressHydrationWarning>{date ?? "\u00a0"}</time>;
 }
 
 export default function Bio() {
