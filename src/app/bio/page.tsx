@@ -4,6 +4,7 @@ import Image from "../site-image";
 import { sitePath } from "../site-path";
 import { readPage } from "../site-data";
 import published from "../published-bio.json";
+import { Volume2, VolumeX } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { currentBio, type BioData, type BioRelease } from "../bio-data";
 import "./bio.css";
@@ -16,17 +17,20 @@ const socialIcons: Record<string, string> = {
 
 function InkTexture() {
   return <svg className="bio-filters" aria-hidden="true" width="0" height="0">
-    <defs><filter id="bio-dirty-ink" x="-8%" y="-20%" width="116%" height="140%" colorInterpolationFilters="sRGB">
-      <feTurbulence type="fractalNoise" baseFrequency=".68" numOctaves="3" seed="12" result="grain" />
-      <feColorMatrix in="grain" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 9 -3" result="ink" />
-      <feComposite in="SourceGraphic" in2="ink" operator="in" result="worn" />
-      <feDisplacementMap in="worn" in2="grain" scale="1.3" xChannelSelector="R" yChannelSelector="G" />
+    <defs><filter id="bio-dirty-ink" x="-10%" y="-35%" width="120%" height="170%" colorInterpolationFilters="sRGB">
+      <feMorphology in="SourceGraphic" operator="dilate" radius=".65" result="spread" />
+      <feTurbulence type="fractalNoise" baseFrequency=".18 .38" numOctaves="2" seed="12" result="grain" />
+      <feDisplacementMap in="spread" in2="grain" scale="3.5" xChannelSelector="R" yChannelSelector="G" result="blots" />
+      <feColorMatrix in="grain" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 12 -6" result="speckles" />
+      <feComposite in="blots" in2="speckles" operator="in" result="extraInk" />
+      <feMerge><feMergeNode in="extraInk" /><feMergeNode in="SourceGraphic" /></feMerge>
     </filter></defs>
   </svg>;
 }
 
 function Backdrop({ video, poster }: { video: string; poster: string }) {
   const motion = useRef<HTMLVideoElement>(null);
+  const [muted, setMuted] = useState(true);
   useEffect(() => {
     const element = motion.current;
     if (!element) return;
@@ -39,27 +43,45 @@ function Backdrop({ video, poster }: { video: string; poster: string }) {
     preference.addEventListener("change", sync);
     return () => preference.removeEventListener("change", sync);
   }, [video]);
-  return <div className="bio-backdrop" aria-hidden="true">
+  function toggleAudio() {
+    const element = motion.current;
+    if (!element) return;
+    element.muted = !element.muted;
+    setMuted(element.muted);
+    if (element.paused) void element.play().catch(() => {
+      element.muted = true;
+      setMuted(true);
+    });
+  }
+
+  return <>
+    <div className="bio-backdrop" aria-hidden="true">
     {poster && <Image src={poster} alt="" fill sizes="100vw" loading="eager" />}
-    {video && <video ref={motion} src={sitePath(video)} poster={sitePath(poster || undefined)} autoPlay muted playsInline loop preload="auto" />}
-  </div>;
+    {video && <video ref={motion} src={sitePath(video)} poster={sitePath(poster || undefined)} autoPlay muted={muted} playsInline loop preload="auto"
+      onVolumeChange={() => { if (motion.current) setMuted(motion.current.muted); }} />}
+    </div>
+    {video && <button type="button" className="bio-audio" onClick={toggleAudio}
+      aria-label={muted ? "Ligar som do vídeo" : "Desligar som do vídeo"} aria-pressed={!muted}>
+      {muted ? <VolumeX size={16} aria-hidden="true" /> : <Volume2 size={16} aria-hidden="true" />}
+      <span>som {muted ? "desligado" : "ligado"}</span>
+    </button>}
+  </>;
 }
 
 function Release({ release }: { release: BioRelease }) {
   const title = release.showTitle && release.title;
+  const titleParts = Array.from(new Intl.Segmenter("pt-BR", { granularity: "grapheme" }).segment(release.title), ({ segment }) => segment);
+  const caption = release.caption === "Novo DJset" ? "novo set" : release.caption;
+  const announcement = [release.badge, caption].filter(Boolean).join(" / ").toLocaleLowerCase("pt-BR");
+  const titleText = <span className="bio-set-title">{titleParts.map((letter, index) => <span key={index}>{letter}</span>)}</span>;
   const art = release.image && <Image src={release.image} alt={release.alt} width={960} height={960} sizes="(max-width: 600px) 120px, 220px" />;
   return <article className="bio-release">
-    {title && <h2>{release.href ? <a href={release.href} {...external}>{release.title}</a> : release.title}</h2>}
+    {announcement && <div className="bio-release-caption">{release.href
+      ? <a href={release.href} {...external}>{announcement}</a> : announcement}</div>}
+    {title && <h2>{release.href ? <a href={release.href} {...external} aria-label={release.title}>{titleText}</a> : titleText}</h2>}
     {release.video ? <video className="bio-release-video" src={sitePath(release.video)} poster={sitePath(release.image || undefined)} controls playsInline preload="metadata" />
       : release.href && art ? <a className="bio-cover" href={release.href} {...external} aria-label={release.linkText || release.caption || release.alt}>{art}</a>
       : art && <div className="bio-cover">{art}</div>}
-    {(release.badge || release.caption || release.href) && <div className="bio-release-footer">
-      <div className="bio-release-caption">
-        {release.badge && <span className="bio-badge">{release.badge}</span>}
-        {release.caption && <span>{release.caption}</span>}
-      </div>
-      {release.href && <a className="bio-release-link" href={release.href} {...external}>{release.linkText || "Abrir lançamento"}</a>}
-    </div>}
   </article>;
 }
 
@@ -94,8 +116,9 @@ function CopyContact({ email }: { email: string }) {
   }
 
   return <div className="bio-contact">
-    <button type="button" className="bio-email" aria-label={`Copiar e-mail ${email}`} onClick={() => { void copy(); }}>
-      <span data-copied={copied}>{copied ? "E-mail copiado" : email}</span>
+    <button type="button" className="bio-email" data-copied={copied} aria-label={`Copiar e-mail ${email}`} onClick={() => { void copy(); }}>
+      <span className="bio-email-address" aria-hidden={copied}>{email}</span>
+      <span className="bio-email-feedback" aria-hidden={!copied}>e-mail copiado</span>
     </button>
     <span className="sr-only" role="status">{copyFailed ? "Copie o endereço de e-mail manualmente." : copied ? "E-mail copiado" : ""}</span>
   </div>;
