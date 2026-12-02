@@ -62,23 +62,52 @@ function Backdrop({ video, poster }: { video: string; poster: string }) {
     </div>
     {video && <button type="button" className="bio-audio" onClick={toggleAudio}
       aria-label={muted ? "Ligar som do vídeo" : "Desligar som do vídeo"} aria-pressed={!muted}>
-      {muted ? <VolumeX size={16} aria-hidden="true" /> : <Volume2 size={16} aria-hidden="true" />}
-      <span>som {muted ? "desligado" : "ligado"}</span>
+      {muted ? <VolumeX size={19} aria-hidden="true" /> : <Volume2 size={19} aria-hidden="true" />}
     </button>}
   </>;
 }
 
+function SetTitle({ title }: { title: string }) {
+  const container = useRef<HTMLSpanElement>(null);
+  const text = useRef<HTMLSpanElement>(null);
+  const [scale, setScale] = useState(1);
+
+  useEffect(() => {
+    const outer = container.current;
+    const inner = text.current;
+    if (!outer || !inner) return;
+    let active = true;
+    const fit = () => {
+      if (active && inner.scrollWidth > 0) setScale(Math.min(1, outer.clientWidth / inner.scrollWidth));
+    };
+    const observer = new ResizeObserver(fit);
+    observer.observe(outer);
+    observer.observe(inner);
+    void document.fonts.ready.then(fit);
+    document.fonts.addEventListener("loadingdone", fit);
+    fit();
+    return () => {
+      active = false;
+      observer.disconnect();
+      document.fonts.removeEventListener("loadingdone", fit);
+    };
+  }, [title]);
+
+  return <span ref={container} className="bio-set-title">
+    <span ref={text} style={{ transform: `scaleX(${scale})` }}>{title}</span>
+  </span>;
+}
+
 function Release({ release }: { release: BioRelease }) {
   const title = release.showTitle && release.title;
-  const titleParts = Array.from(new Intl.Segmenter("pt-BR", { granularity: "grapheme" }).segment(release.title), ({ segment }) => segment);
   const caption = release.caption === "Novo DJset" ? "novo set" : release.caption;
   const announcement = [release.badge, caption].filter(Boolean).join(" / ").toLocaleLowerCase("pt-BR");
-  const titleText = <span className="bio-set-title">{titleParts.map((letter, index) => <span key={index}>{letter}</span>)}</span>;
+  const titleText = <SetTitle title={release.title} />;
   const art = release.image && <Image src={release.image} alt={release.alt} width={960} height={960} sizes="(max-width: 600px) 120px, 220px" />;
   return <article className="bio-release">
-    {announcement && <div className="bio-release-caption">{release.href
+    {announcement && <div className="bio-release-caption bio-ink">{release.href
       ? <a href={release.href} {...external}>{announcement}</a> : announcement}</div>}
-    {title && <h2>{release.href ? <a href={release.href} {...external} aria-label={release.title}>{titleText}</a> : titleText}</h2>}
+    {title && <h2 className="bio-ink">{release.href ? <a href={release.href} {...external} aria-label={release.title}>{titleText}</a> : titleText}</h2>}
     {release.video ? <video className="bio-release-video" src={sitePath(release.video)} poster={sitePath(release.image || undefined)} controls playsInline preload="metadata" />
       : release.href && art ? <a className="bio-cover" href={release.href} {...external} aria-label={release.linkText || release.caption || release.alt}>{art}</a>
       : art && <div className="bio-cover">{art}</div>}
@@ -116,7 +145,7 @@ function CopyContact({ email }: { email: string }) {
   }
 
   return <div className="bio-contact">
-    <button type="button" className="bio-email" data-copied={copied} aria-label={`Copiar e-mail ${email}`} onClick={() => { void copy(); }}>
+    <button type="button" className="bio-email bio-ink" data-copied={copied} aria-label={`Copiar e-mail ${email}`} onClick={() => { void copy(); }}>
       <span className="bio-email-address" aria-hidden={copied}>{email}</span>
       <span className="bio-email-feedback" aria-hidden={!copied}>e-mail copiado</span>
     </button>
@@ -150,7 +179,7 @@ export default function Bio() {
       {data.socials.map(({ label, url }, index) => {
         const icon = socialIcons[label] ?? socialIcons[["Instagram", "YouTube", "TikTok", "X / Twitter", "SoundCloud"][index]];
         return url && <a href={url} {...external} key={index} aria-label={label} title={label}>
-          {icon ? <Image src={`/sites/bio/icons/${icon}-cybersigil.png`} alt="" width={128} height={128} sizes="(max-width: 600px) 52px, 76px" loading="eager" /> : <span>{label}</span>}
+          {icon ? <Image className="bio-ink" src={`/sites/bio/icons/${icon}-cybersigil.png`} alt="" width={128} height={128} sizes="(max-width: 600px) 52px, 76px" loading="eager" /> : <span>{label}</span>}
         </a>;
       })}
     </nav>

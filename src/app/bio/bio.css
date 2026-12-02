@@ -38,12 +38,12 @@
   z-index: 3;
   display: inline-flex;
   align-items: center;
-  gap: .45rem;
-  min-height: 44px;
-  padding: .55rem .7rem;
-  border: 1px solid #15151540;
-  border-radius: 2px;
-  background: #f3f3f1c9;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
   color: var(--bio-ink);
   font: inherit;
   font-size: .72rem;
@@ -140,7 +140,8 @@
 }
 .bio-release {
   display: grid;
-  grid-template-areas: "caption" "art" "title";
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "art" "title" "caption";
   justify-items: center;
   min-width: 0;
 }
@@ -149,16 +150,17 @@
 a.bio-cover:hover { transform: rotate(-3deg); }
 .bio-release h2 {
   grid-area: title;
+  min-width: 0;
   width: 100%;
   margin: .25rem 0;
   padding: .5em .3em;
   font: 400 clamp(.66rem, .8vw, .85rem)/2.5 "Syne Tactile", Georgia, serif;
   overflow: visible;
 }
-.bio-set-title { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; }
-.bio-set-title > span { display: inline-block; white-space: pre; }
+.bio-set-title { display: flex; width: 100%; min-width: 0; justify-content: center; align-items: baseline; }
+.bio-set-title > span { display: block; flex: 0 0 auto; width: max-content; white-space: nowrap; transform-origin: center; }
 .bio-release h2 a:hover { text-decoration: underline; text-underline-offset: .2em; }
-.bio-release-caption { grid-area: caption; margin-bottom: .5rem; font-size: clamp(.65rem, .8vw, .85rem); text-transform: lowercase; }
+.bio-release-caption { grid-area: caption; margin-top: .25rem; font-size: clamp(.65rem, .8vw, .85rem); text-transform: lowercase; }
 .bio-release-caption a { display: inline-block; padding-block: .5rem; text-decoration: underline; text-underline-offset: .2em; }
 .bio-release-video { grid-area: art; width: 100%; max-height: 18rem; }
 @media (max-width: 600px) {
