@@ -9,7 +9,12 @@
   --bio-ink: #151515;
   position: relative;
   isolation: isolate;
-  min-height: 100svh;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100svh;
+  height: 100dvh;
+  min-height: 0;
+  overflow: clip;
   color: var(--bio-ink);
   background: #f3f3f1;
   font: 400 1rem/1.35 "Syne Tactile", Georgia, serif;
@@ -51,6 +56,7 @@
 }
 .bio-socials {
   position: relative;
+  isolation: isolate;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -60,6 +66,14 @@
   max-width: 100%;
   margin-inline: auto;
   padding: max(1rem, env(safe-area-inset-top)) 1rem 0;
+}
+.bio-socials::before {
+  content: "";
+  position: absolute;
+  inset: 0 -1rem -1rem;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, #f3f3f1e6 15%, #f3f3f180 55%, transparent 75%);
 }
 .bio-socials a {
   display: grid;
@@ -84,8 +98,8 @@
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   align-items: end;
   gap: clamp(2rem, 8vw, 12rem);
-  min-height: calc(100svh - 7rem);
-  padding: 34svh clamp(1rem, 6.2vw, 10rem) max(9svh, env(safe-area-inset-bottom));
+  min-height: 0;
+  padding: 0 clamp(1rem, 6.2vw, 10rem) max(9dvh, env(safe-area-inset-bottom), 3.5rem);
 }
 .bio-profile {
   width: fit-content;
@@ -133,7 +147,7 @@
 .bio-releases {
   display: grid;
   justify-self: end;
-  width: clamp(7rem, 14vw, 14rem);
+  width: clamp(5rem, min(14vw, 27dvh), 14rem);
   max-width: 100%;
   gap: 2rem;
   text-align: center;
@@ -169,20 +183,35 @@ a.bio-cover:hover { transform: rotate(-3deg); }
   .bio-content {
     grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
     gap: 1.2rem;
-    padding: 37svh 1.1rem max(9svh, env(safe-area-inset-bottom));
-    min-height: calc(100svh - 5.5rem);
+    padding: 0 1.1rem max(9dvh, env(safe-area-inset-bottom), 3.5rem);
   }
   .bio-profile { font-size: .7rem; }
   .bio-description { max-width: 14em; }
   .bio-email { font-size: .72rem; letter-spacing: -.065em; min-height: 2.75rem; }
-  .bio-releases { width: 7rem; }
+  .bio-releases { width: min(7rem, 24dvh); }
   .bio-release h2 { font-size: .65rem; margin-top: .4rem; line-height: 2.5; }
   .bio-release-caption { font-size: .65rem; }
 }
 @media (max-width: 350px) {
   .bio-content { padding-inline: .7rem; gap: .65rem; }
-  .bio-releases { width: 6rem; }
+  .bio-releases { width: min(6rem, 24dvh); }
   .bio-email { font-size: .6rem; }
+}
+@media (min-aspect-ratio: 4/3) {
+  .bio-socials { padding-top: max(12dvh, env(safe-area-inset-top)); }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .bio-socials { padding-top: max(10dvh, env(safe-area-inset-top)); gap: .65rem; }
+  .bio-socials a { width: 44px; height: 44px; }
+  .bio-content { padding-bottom: max(2.8rem, env(safe-area-inset-bottom)); gap: 2rem; }
+  .bio-profile { font-size: .72rem; line-height: 1.3; }
+  .bio-profile p { margin-bottom: .15em; }
+  .bio-contact { margin-top: .3rem; }
+  .bio-email { font-size: .68rem; min-height: 2rem; }
+  .bio-releases { width: min(7rem, 23dvh); }
+  .bio-release h2 { font-size: .64rem; margin-block: 0; padding-block: .35em; line-height: 2.2; }
+  .bio-release-caption { margin-top: 0; font-size: .62rem; }
+  .bio-release-caption a { padding-block: .25rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   .bio-socials a, .bio-cover, .bio-email { transition: none; }
