@@ -14,6 +14,9 @@ export type BioRelease = {
 };
 
 export type BioData = {
+  designVersion?: number;
+  mother?: string;
+  motherUrl?: string;
   name: string;
   tagline: string;
   description: string;
@@ -30,46 +33,53 @@ export const emptyRelease: Omit<BioRelease, "id"> = {
 };
 
 export const defaultBio: BioData = {
-  name: "Chandelier Chandon",
-  tagline: "Funk, club e performance. Do palco à pista.",
-  description: "Drag queen, performer, DJ, apresentadora e criadora",
-  location: "De Aracaju, morando em São Paulo",
+  designVersion: 2,
+  name: "Xandrielly Xandon",
+  mother: "Mother @hausofxandon",
+  motherUrl: "https://www.instagram.com/hausofxandon/",
+  tagline: "",
+  description: "DJ - PERFORMER - APRESENTADORA",
+  location: "De Aracaju - Em SP",
   email: "assessoriaxandrielly@gmail.com",
-  backgroundVideo: "/sites/bio/motion-tech-funk.mp4",
-  backgroundPoster: "/sites/bio/motion-poster.webp",
+  backgroundVideo: "/sites/bio/dreamina-background.mp4",
+  backgroundPoster: "/sites/bio/dreamina-poster.webp",
   socials: [
     { label: "Instagram", url: "https://www.instagram.com/xandriellyxandon" },
     { label: "YouTube", url: "https://www.youtube.com/@Xandriellyxandon" },
     { label: "TikTok", url: "https://www.tiktok.com/@xandriellyxandon" },
     { label: "X / Twitter", url: "https://twitter.com/xandrielyxandon" },
-    { label: "SoundCloud", url: "https://on.soundcloud.com/BSxkxTBbEKs1yyrYN6" },
+    { label: "SoundCloud", url: "https://soundcloud.com/xandriellyxandon/funk-x-tech-remaster" },
   ],
   releases: [{
     ...emptyRelease,
     id: "funk-x-tech",
     badge: "Out Now",
     caption: "Novo DJset",
-    title: "~̮̙͂͑̇F͉ͮ͑Ů̬ͫN̩̝̔ͧ̾K͈̩͐ͮ~̝̃X̥ͥ̕~̝̣̉̃͗T͕ͫÊ̟C̢͙ͬ͌̏H̗ͥ̓~̫ͫ̏R͎͂E̠͓ͦͫM̡̲̅͑̈Ǎ̲͊Š̖T̪͒ͬḘ̌̓ͭR͈͓̈́̏O",
+    title: "F͉ͮ͑Ů̬ͫN̩̝̔ͧ̾K͈̩͐ͮ~̝̃X̥ͥ̕~̝̣̉̃͗T͕ͫÊ̟C̢͙ͬ͌̏H̗ͥ̓~̫ͫ̏R͎͂E̠͓ͦͫM̡̲̅͑̈Ǎ̲͊Š̖T̪͒ͬḘ̌̓ͭR͈͓̈́̏",
     showTitle: true,
     image: "/sites/bio/cover-funk-x-tech-clear.png",
     alt: "CD em caixa transparente com um retrato de Xandrielly Xandon num cubo de vidro",
-    href: "https://on.soundcloud.com/BSxkxTBbEKs1yyrYN6",
+    href: "https://soundcloud.com/xandriellyxandon/funk-x-tech-remaster",
     linkText: "Ouvir no SoundCloud",
   }],
 };
 
 export function currentBio(content: BioData | null): BioData {
   if (!content) return defaultBio;
-  if (typeof content.tagline === "string") return content;
+  if (content.designVersion === 2) return content;
   return {
     ...content,
+    designVersion: 2,
     tagline: defaultBio.tagline,
-    name: content.name === "Xandrielly Xandon" ? defaultBio.name : content.name,
-    location: content.location === "De Aracaju morando em SP" ? defaultBio.location : content.location,
-    releases: content.releases.map((release) => {
-      if (release.id !== "funk-x-tech" || release.image !== "/sites/bio/cover-funk-x-tech.png") return release;
-      const updated = defaultBio.releases[0];
-      return { ...release, image: updated.image, showTitle: true, caption: release.caption === "Novo set" ? updated.caption : release.caption };
-    }),
+    description: defaultBio.description,
+    location: defaultBio.location,
+    mother: defaultBio.mother,
+    motherUrl: defaultBio.motherUrl,
+    backgroundVideo: defaultBio.backgroundVideo,
+    backgroundPoster: defaultBio.backgroundPoster,
+    releases: content.releases.map((release) => release.id === "funk-x-tech"
+      ? { ...release, title: defaultBio.releases[0].title, showTitle: true,
+          href: defaultBio.releases[0].href, image: defaultBio.releases[0].image }
+      : release),
   };
 }

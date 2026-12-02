@@ -64,7 +64,7 @@ function MediaField({ label, value, video, onChange, onUpload }: {
   </div>;
 }
 
-const profileFields = { name: "Título", tagline: "Chamada do cartaz", description: "Descrição", location: "Localização", email: "E-mail" } as const;
+const profileFields = { name: "Título", tagline: "Chamada adicional (opcional)", mother: "Texto da House", motherUrl: "Instagram da House", description: "Descrição", location: "Localização", email: "E-mail" } as const;
 const releaseFields = { badge: "Chamada acima da capa", caption: "Texto abaixo da capa", title: "Nome do set", alt: "Descrição da imagem",
   href: "Link do lançamento", linkText: "Texto do link" } as const;
 
@@ -166,7 +166,7 @@ export function BioEditor({ active, onChangeArea, onLogout }: { active: boolean;
       {loaded && <>
         <div id="bio-profile-editor"><Panel title="Perfil e fundo">
           <div className="dashboard-form-grid">{(Object.keys(profileFields) as (keyof typeof profileFields)[]).map((key) =>
-            <TextField key={key} label={profileFields[key]} value={data[key]} multiline={key === "description"} onChange={(value) => field(key, value)} />)}</div>
+            <TextField key={key} label={profileFields[key]} value={data[key] ?? ""} multiline={key === "description"} onChange={(value) => field(key, value)} />)}</div>
           <div className="dashboard-form-grid">
             <MediaField label="Vídeo de fundo" value={data.backgroundVideo} video onChange={(value) => field("backgroundVideo", value)} onUpload={upload} />
             <MediaField label="Imagem do fundo quando o vídeo está parado" value={data.backgroundPoster} onChange={(value) => field("backgroundPoster", value)} onUpload={upload} />

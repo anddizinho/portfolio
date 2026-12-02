@@ -1,11 +1,11 @@
 {
   "name": "Xandrielly Xandon",
-  "tagline": "Funk, club e performance. Do palco à pista.",
-  "description": "Drag queen, performer, DJ, apresentadora e criadora",
-  "location": "De Aracaju, morando em São Paulo",
+  "tagline": "",
+  "description": "DJ - PERFORMER - APRESENTADORA",
+  "location": "De Aracaju - Em SP",
   "email": "assessoriaxandrielly@gmail.com",
-  "backgroundVideo": "/sites/bio/motion-tech-funk.mp4",
-  "backgroundPoster": "/sites/bio/motion-poster.webp",
+  "backgroundVideo": "/sites/bio/dreamina-background.mp4",
+  "backgroundPoster": "/sites/bio/dreamina-poster.webp",
   "socials": [
     {
       "label": "Instagram",
@@ -32,14 +32,17 @@
     {
       "badge": "Out Now",
       "caption": "Novo DJset",
-      "title": "~̮̙͂͑̇F͉ͮ͑Ů̬ͫN̩̝̔ͧ̾K͈̩͐ͮ~̝̃X̥ͥ̕~̝̣̉̃͗T͕ͫÊ̟C̢͙ͬ͌̏H̗ͥ̓~̫ͫ̏R͎͂E̠͓ͦͫM̡̲̅͑̈Ǎ̲͊Š̖T̪͒ͬḘ̌̓ͭR͈͓̈́̏O",
+      "title": "F͉ͮ͑Ů̬ͫN̩̝̔ͧ̾K͈̩͐ͮ~̝̃X̥ͥ̕~̝̣̉̃͗T͕ͫÊ̟C̢͙ͬ͌̏H̗ͥ̓~̫ͫ̏R͎͂E̠͓ͦͫM̡̲̅͑̈Ǎ̲͊Š̖T̪͒ͬḘ̌̓ͭR͈͓̈́̏",
       "showTitle": true,
       "image": "/sites/bio/cover-funk-x-tech-clear.png",
       "alt": "CD em caixa transparente com um retrato de Xandrielly Xandon num cubo de vidro",
       "video": "",
-      "href": "https://on.soundcloud.com/BSxkxTBbEKs1yyrYN6",
+      "href": "https://soundcloud.com/xandriellyxandon/funk-x-tech-remaster",
       "linkText": "Ouvir no SoundCloud",
       "id": "funk-x-tech"
     }
-  ]
+  ],
+  "designVersion": 2,
+  "mother": "Mother @hausofxandon",
+  "motherUrl": "https://www.instagram.com/hausofxandon/"
 }
