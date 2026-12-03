@@ -4,9 +4,9 @@ import Image from "../site-image";
 import { sitePath } from "../site-path";
 import { readPage } from "../site-data";
 import published from "../published-bio.json";
-import { Volume2, VolumeX } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
-import { currentBio, type BioData, type BioRelease } from "../bio-data";
+import { ArrowLeft, ArrowUpRight, Volume2, VolumeX } from "lucide-react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { currentBio, defaultMediaKit, type BioData, type BioRelease, type BioMediaKit } from "../bio-data";
 import "./bio.css";
 
 const external = { target: "_blank", rel: "noopener noreferrer" };
@@ -24,6 +24,15 @@ function InkTexture() {
       <feColorMatrix in="grain" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 12 -6" result="speckles" />
       <feComposite in="blots" in2="speckles" operator="in" result="extraInk" />
       <feMerge><feMergeNode in="extraInk" /><feMergeNode in="SourceGraphic" /></feMerge>
+    </filter>
+    <filter id="bio-frame-rough" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency=".12 .28" numOctaves="3" seed="27" result="grain" />
+      <feDisplacementMap in="SourceGraphic" in2="grain" scale="9" result="rough" />
+      <feMorphology in="rough" operator="dilate" radius=".7" />
+    </filter>
+    <filter id="bio-frame-soft" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency=".07 .22" numOctaves="2" seed="41" result="grain" />
+      <feDisplacementMap in="SourceGraphic" in2="grain" scale="6" />
     </filter>
     <filter id="bio-water" x="-20%" y="-40%" width="140%" height="180%" colorInterpolationFilters="sRGB">
       <feTurbulence type="fractalNoise" baseFrequency=".02 .07" numOctaves="2" seed="5" result="water">
@@ -163,6 +172,25 @@ function CopyContact({ email }: { email: string }) {
 
 export default function Bio() {
   const [data, setData] = useState(() => currentBio(published as BioData));
+  const [kitOpen, setKitOpen] = useState(false);
+  const kitButton = useRef<HTMLButtonElement>(null);
+  const kitPanel = useRef<HTMLElement>(null);
+  const kitWasOpened = useRef(false);
+  useEffect(() => {
+    if (!kitOpen) {
+      kitPanel.current?.querySelectorAll("video").forEach((video) => video.pause());
+      if (!kitWasOpened.current) return;
+      const restoreFocus = window.setTimeout(() => kitButton.current?.focus({ preventScroll: true }), 450);
+      return () => window.clearTimeout(restoreFocus);
+    }
+    kitWasOpened.current = true;
+    kitPanel.current?.scrollTo({ top: 0 });
+    const focusBack = window.setTimeout(() => kitPanel.current?.querySelector<HTMLButtonElement>("button")?.focus({ preventScroll: true }), 80);
+    const close = (event: KeyboardEvent) => { if (event.key === "Escape") setKitOpen(false); };
+    window.addEventListener("keydown", close);
+    return () => { window.clearTimeout(focusBack); window.removeEventListener("keydown", close); };
+  }, [kitOpen]);
+  function closeKit() { setKitOpen(false); }
   useEffect(() => {
     if (window.parent !== window && new URLSearchParams(window.location.search).get("preview") === "editor") {
       const receive = (event: MessageEvent) => {
@@ -179,11 +207,11 @@ export default function Bio() {
     }).catch(() => {});
     return () => abort.abort();
   }, []);
-  return <main className="bio">
+  return <main className="bio" data-kit-open={kitOpen}>
     <InkTexture />
     <Backdrop video={data.backgroundVideo} poster={data.backgroundPoster} />
     <h1 className="sr-only">{data.name}</h1>
-    <nav className="bio-socials" aria-label="Redes sociais">
+    <nav className="bio-socials" aria-label="Redes sociais" inert={kitOpen}>
       {data.socials.map(({ label, url }, index) => {
         const icon = socialIcons[label] ?? socialIcons[["Instagram", "YouTube", "TikTok", "X / Twitter", "SoundCloud"][index]];
         return url && <a href={url} {...external} key={index} aria-label={label} title={label}>
@@ -191,8 +219,8 @@ export default function Bio() {
         </a>;
       })}
     </nav>
-    {data.mediaKitUrl && <a className="bio-media-kit bio-ink" href={sitePath(data.mediaKitUrl)} {...external}>Media kit ↗</a>}
-    <div className="bio-content">
+    <button ref={kitButton} type="button" className="bio-media-kit bio-ink" aria-expanded={kitOpen} aria-controls="bio-media-panel" inert={kitOpen} onClick={() => setKitOpen(true)}>Media kit ↗</button>
+    <div className="bio-content" inert={kitOpen}>
       <section className="bio-profile" aria-label="Sobre e contato">
         <p className="bio-description bio-ink">{data.description}</p>
         {data.mother && <p className="bio-ink">{data.motherUrl
@@ -205,5 +233,105 @@ export default function Bio() {
         {data.releases.map((release) => <Release key={release.id} release={release} />)}
       </section>}
     </div>
+    <MediaKit panelRef={kitPanel} open={kitOpen} close={closeKit} kit={data.mediaKit ?? defaultMediaKit} name={data.name} email={data.email} />
   </main>;
+}
+
+function MediaKit({ panelRef, open, close, kit, name, email }: {
+  panelRef: React.RefObject<HTMLElement | null>; open: boolean; close(): void; kit: BioMediaKit; name: string; email: string;
+}) {
+  const [selectedVenue, setSelectedVenue] = useState<string | null>(null);
+  const previewVideo = useRef<HTMLVideoElement>(null);
+  useEffect(() => { if (!open) previewVideo.current?.pause(); }, [open]);
+  return <><section ref={panelRef} id="bio-media-panel" className="bio-kit-panel" aria-label="Media kit" inert={!open} aria-hidden={!open}>
+    <header className="bio-kit-header">
+      <button type="button" className="bio-kit-back bio-ink" onClick={close} aria-label="Voltar para a Bio"><ArrowLeft strokeWidth={2.5} /><span>voltar</span></button>
+      <span className="bio-ink">media kit / {name.toLowerCase()}</span>
+    </header>
+    <div className="bio-kit-body">
+      <section className="bio-kit-about"><span className="bio-kit-index bio-ink">01 / sobre</span><h2 className="bio-ink">{name.toLowerCase()}</h2><p>{kit.introduction}</p></section>
+      <div className="bio-kit-mosaic" aria-label="Mosaico de fotografias">{kit.photos.map((photo, index) => <KitPhoto key={photo.src + index} photo={photo} index={index} />)}</div>
+      <section className="bio-kit-circuit"><span className="bio-kit-index bio-ink">02 / pistas & conexões</span><h2 className="bio-ink">por onde passei</h2>
+        <h3>casas</h3><ul className="bio-kit-venues">{kit.venues.filter(Boolean).map((venue, index) => <li key={index}>
+          <button type="button" className="bio-venue" aria-pressed={selectedVenue === venue} onClick={() => setSelectedVenue(selectedVenue === venue ? null : venue)}>
+            <span className="bio-venue-inner"><span className="bio-venue-front">{venue}</span><span className="bio-venue-back" aria-hidden="true">{venue}</span></span>
+          </button>
+        </li>)}</ul>
+        <h3>festas & projetos</h3><ul>{kit.events.filter(Boolean).map((event, index) => <li key={index}>{event}</li>)}</ul>
+        <h3>cidades</h3><ul>{kit.cities.filter(Boolean).map((city, index) => <li key={index}>{city}</li>)}</ul>
+      </section>
+      <section className="bio-kit-press"><span className="bio-kit-index bio-ink">03 / imprensa & audiovisual</span><h2 className="bio-ink">em outras telas</h2>
+        {kit.press.filter((item) => item.url && item.title).map((item, index) => <a key={index} href={item.url} {...external}>
+          <PressLogo outlet={item.outlet} /><span className="bio-press-copy"><small>{item.outlet}</small><span>{item.title}<ArrowUpRight size={20} /></span></span>
+        </a>)}
+      </section>
+      <footer className="bio-kit-footer"><h2 className="bio-ink">vamos criar uma experiência?</h2><BookingForm email={email} /><CopyContact email={email} /></footer>
+    </div>
+  </section>
+    <div className="bio-kit-floating" data-open={open} inert={!open} aria-hidden={!open}>
+      <div className="bio-kit-video" aria-label={kit.video ? "Vídeo de apresentação" : "Espaço reservado para vídeo de apresentação"}>
+        {kit.video ? <video ref={previewVideo} src={sitePath(kit.video)} poster={sitePath(kit.videoPoster || undefined)} controls playsInline preload="metadata" />
+          : <><Image src={kit.videoPoster || defaultMediaKit.videoPoster} alt="" fill sizes="(max-width: 700px) 44vw, 32vw" /><span className="bio-ink">live experience<br /><small>vídeo em breve</small></span></>}
+      </div>
+      <Image className="bio-floating-frame" src="/sites/bio/press/ink-frame.png" alt="" fill sizes="(max-width: 700px) 44vw, 32vw" loading="eager" />
+    </div>
+  </>;
+}
+
+function PressLogo({ outlet }: { outlet: string }) {
+  const logos: Array<[RegExp, string]> = [[/caras/i, "caras.ico"], [/fórum|forum/i, "forum.png"], [/globo|businessland/i, "businessland.png"], [/reuters/i, "reuters.svg"], [/associated|\bap\b/i, "ap.svg"]];
+  const logo = logos.find(([match]) => match.test(outlet))?.[1];
+  return logo ? <Image className="bio-press-logo" src={`/sites/bio/press/logos/${logo}`} width={100} height={70} alt="" loading="eager" /> : <span className="bio-press-monogram">{outlet.slice(0, 2)}</span>;
+}
+
+function BookingForm({ email }: { email: string }) {
+  const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error" | "activation">("idle");
+  const [draft, setDraft] = useState("");
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (status === "sending") return;
+    const form = event.currentTarget;
+    const fields = new FormData(form);
+    if (fields.get("_honey")) return;
+    setStatus("sending");
+    try {
+      const response = await fetch(`https://formsubmit.co/ajax/${email}`, {
+        method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ ...Object.fromEntries(fields), _subject: "Booking — Xandrielly Xandon", _template: "table" }),
+        signal: AbortSignal.timeout(20000),
+      });
+      const result = await response.json();
+      if (!response.ok || (result.success !== "true" && result.success !== true)) throw new Error("Form submission failed");
+      if (/activat|confirm/i.test(String(result.message))) { setStatus("activation"); return; }
+      setStatus("sent"); form.reset();
+    } catch { setStatus("error"); }
+  }
+  return <form className="bio-booking" onSubmit={(event) => { void submit(event); }} onChange={(event) => {
+    const fields = new FormData(event.currentTarget);
+    setDraft([["nome", "name"], ["e-mail", "email"], ["evento", "evento"], ["cidade", "cidade"], ["data", "data"], ["formato", "formato"], ["orçamento", "orcamento"], ["mensagem", "mensagem"]].map(([label, key]) => `${label}: ${fields.get(key) ?? ""}`).join("\n"));
+  }}>
+    <div className="bio-booking-grid">
+      <label>seu nome<input name="name" autoComplete="name" required maxLength={120} /></label>
+      <label>e-mail<input type="email" name="email" autoComplete="email" required maxLength={254} /></label>
+      <label>festa / evento<input name="evento" required maxLength={160} /></label>
+      <label>cidade / estado<input name="cidade" required maxLength={120} /></label>
+      <label>data prevista<input type="date" name="data" /></label>
+      <label>formato<select name="formato" required defaultValue=""><option value="" disabled>selecione</option><option>DJ set</option><option>Drag performance</option><option>Apresentação / host</option><option>Projeto personalizado</option></select></label>
+    </div>
+    <label>orçamento disponível (opcional)<input name="orcamento" maxLength={100} /></label>
+    <label>conte um pouco da sua ideia<textarea name="mensagem" rows={4} required maxLength={5000} /></label>
+    <label className="bio-booking-honey" aria-hidden="true">deixe vazio<input name="_honey" tabIndex={-1} autoComplete="off" /></label>
+    <small>ao enviar, seus dados serão encaminhados à assessoria pelo FormSubmit.</small>
+    <button type="submit" className="bio-ink" disabled={status === "sending"}>{status === "sending" ? "enviando…" : "enviar proposta ↗"}</button>
+    <p role="status" aria-live="polite">{status === "sent" ? "proposta encaminhada. obrigada pelo contato!" : status === "error" ? "envio direto indisponível. envie a proposta pelo seu aplicativo de e-mail abaixo." : status === "activation" ? "o envio direto aguarda a ativação pela assessoria. use a opção de e-mail abaixo." : ""}</p>
+    <a className="bio-booking-fallback" href={`mailto:${email}?subject=${encodeURIComponent("Booking — Xandrielly Xandon")}&body=${encodeURIComponent(draft)}`}>enviar pelo meu aplicativo de e-mail ↗</a>
+  </form>;
+}
+
+function KitPhoto({ photo, index }: { photo: BioMediaKit["photos"][number]; index: number }) {
+  if (!photo.src) return null;
+  return <figure className="bio-kit-photo" data-texture={index % 4}>
+    <Image className="bio-kit-portrait" src={photo.src} alt={photo.alt} width={960} height={1440} sizes="(max-width: 700px) 68vw, 24vw" loading="eager" />
+    <Image className="bio-kit-frame" src="/sites/bio/press/ink-frame.png" alt="" fill sizes="(max-width: 700px) 68vw, 24vw" loading="eager" />
+  </figure>;
 }

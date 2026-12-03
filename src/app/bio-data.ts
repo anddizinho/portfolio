@@ -18,6 +18,7 @@ export type BioData = {
   mother?: string;
   motherUrl?: string;
   mediaKitUrl?: string;
+  mediaKit?: BioMediaKit;
   name: string;
   tagline: string;
   description: string;
@@ -29,19 +30,49 @@ export type BioData = {
   releases: BioRelease[];
 };
 
+export type BioMediaKit = {
+  video: string;
+  videoPoster: string;
+  introduction: string;
+  venues: string[];
+  events: string[];
+  cities: string[];
+  press: Array<{ title: string; outlet: string; url: string }>;
+  photos: Array<{ src: string; alt: string }>;
+};
+
+export const bioIntroduction = "Uma experiência sonora e visual que conecta o funk brasileiro à música eletrônica, estética underground e à cultura queer";
+export const defaultMediaKit: BioMediaKit = {
+  video: "",
+  videoPoster: "/sites/bio/press/photo-1.jpg",
+  introduction: "Xandrielly Xandon é drag queen, DJ, performer e apresentadora. De Aracaju, em São Paulo, é mother da Haus of Xandon. Sua criação conecta música, performance, imagem e cultura queer.",
+  venues: ["High", "Blue Space", "Loppen", "Volt Club", "Eupho", "Igrejinha"],
+  events: ["Baile da Sasha", "Move Nite", "Minhoqueens", "Carlos Capslock", "HalloQueen", "Pop&Funk+", "Noitão da Dona Edite"],
+  cities: ["São Paulo · SP", "Bauru · SP", "Vitória · ES", "Palmas · TO"],
+  press: [
+    { outlet: "CARAS Brasil · 2019", title: "Drag: A Arte da Resistência — episódio 2", url: "https://www.youtube.com/watch?v=h5GLktqpiuc" },
+    { outlet: "Revista Fórum · 2023", title: "Caps Drag Show / Carlos Capslock", url: "https://revistaforum.com.br/lgbtqiap/concurso-de-drag-queens-promete-agitar-sao-paulo/" },
+    { outlet: "Globo / BusinessLand · 2024", title: "Falas de Orgulho — Parada de São Paulo", url: "https://businessland.com.br/case/falas-de-orgulho/" },
+    { outlet: "Reuters · 2024", title: "People celebrate LGBTQ+ Pride Parade in São Paulo", url: "https://www.reutersconnect.com/item/people-celebrate-lgbtq-pride-parade-in-sao-paulo/dGFnOnJldXRlcnMuY29tLDIwMjQ6bmV3c21sX1JDMjAzOEFMSkRCQg" },
+    { outlet: "Associated Press · 2024", title: "Gay pride revelers in São Paulo reclaim Brazil’s national symbols", url: "https://apnews.com/article/27c64e4b89da74b371e5b33fb401103f" },
+  ],
+  photos: Array.from({ length: 7 }, (_, index) => ({ src: `/sites/bio/press/photo-${index + 1}.jpg`, alt: `Xandrielly Xandon — retrato artístico ${index + 1}` })),
+};
+
 export const emptyRelease: Omit<BioRelease, "id"> = {
   badge: "", caption: "", title: "", showTitle: false, image: "", alt: "", video: "", href: "", linkText: "",
 };
 
 export const defaultBio: BioData = {
-  designVersion: 2,
+  designVersion: 3,
   name: "Xandrielly Xandon",
-  mother: "Mother @hausofxandon",
+  mother: "",
   motherUrl: "https://www.instagram.com/hausofxandon/",
   mediaKitUrl: "/sites/bio/documents/mediakit-xandrielly-xandon.pdf",
   tagline: "",
-  description: "DJ - PERFORMER - APRESENTADORA",
-  location: "De Aracaju - Em SP",
+  description: bioIntroduction,
+  location: "",
+  mediaKit: defaultMediaKit,
   email: "assessoriaxandrielly@gmail.com",
   backgroundVideo: "/sites/bio/dreamina-background.mp4",
   backgroundPoster: "/sites/bio/dreamina-poster.webp",
@@ -68,21 +99,7 @@ export const defaultBio: BioData = {
 
 export function currentBio(content: BioData | null): BioData {
   if (!content) return defaultBio;
-  if (content.designVersion === 2) return { ...content, mediaKitUrl: content.mediaKitUrl ?? defaultBio.mediaKitUrl };
-  return {
-    ...content,
-    designVersion: 2,
-    tagline: defaultBio.tagline,
-    description: defaultBio.description,
-    location: defaultBio.location,
-    mother: defaultBio.mother,
-    motherUrl: defaultBio.motherUrl,
-    mediaKitUrl: content.mediaKitUrl ?? defaultBio.mediaKitUrl,
-    backgroundVideo: defaultBio.backgroundVideo,
-    backgroundPoster: defaultBio.backgroundPoster,
-    releases: content.releases.map((release) => release.id === "funk-x-tech"
-      ? { ...release, title: defaultBio.releases[0].title, showTitle: true,
-          href: defaultBio.releases[0].href, image: defaultBio.releases[0].image }
-      : release),
-  };
+  if (content.designVersion === 3) return { ...content, mediaKit: content.mediaKit ?? defaultMediaKit };
+  content = { ...content, description: bioIntroduction, mother: "", motherUrl: "", location: "", designVersion: 3, mediaKit: content.mediaKit ?? defaultMediaKit };
+  return content;
 }

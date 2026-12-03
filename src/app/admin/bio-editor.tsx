@@ -4,7 +4,7 @@ import Image from "../site-image";
 import { sitePath } from "../site-path";
 import { readPage } from "../site-data";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { currentBio, defaultBio, emptyRelease, socialPlatforms, type BioData, type BioRelease } from "../bio-data";
+import { currentBio, defaultBio, defaultMediaKit, emptyRelease, socialPlatforms, type BioData, type BioRelease, type BioMediaKit } from "../bio-data";
 import { DragHandle, reorder } from "./drag-handle";
 import { savePage, uploadMedia } from "./editor-api";
 
@@ -64,7 +64,7 @@ function MediaField({ label, value, video, onChange, onUpload }: {
   </div>;
 }
 
-const profileFields = { name: "Título", tagline: "Chamada adicional (opcional)", mother: "Texto da House", motherUrl: "Instagram da House", description: "Descrição", location: "Localização", email: "E-mail", mediaKitUrl: "Link do PDF do Media kit" } as const;
+const profileFields = { name: "Título", tagline: "Chamada adicional (opcional)", mother: "Texto da House", motherUrl: "Instagram da House", description: "Descrição", location: "Localização", email: "E-mail" } as const;
 const releaseFields = { badge: "Chamada acima da capa", caption: "Texto abaixo da capa", title: "Nome do set", alt: "Descrição da imagem",
   href: "Link do lançamento", linkText: "Texto do link" } as const;
 
@@ -116,6 +116,11 @@ export function BioEditor({ active, onChangeArea, onLogout }: { active: boolean;
     setData((current) => ({ ...current, releases: current.releases.map((item) => item.id === id ? { ...item, [key]: value } : item) }));
   }
 
+  const kit = data.mediaKit ?? defaultMediaKit;
+  function kitField<K extends keyof BioMediaKit>(key: K, value: BioMediaKit[K]) {
+    setData((current) => ({ ...current, mediaKit: { ...(current.mediaKit ?? defaultMediaKit), [key]: value } }));
+  }
+
   async function upload(file: File, apply: (url: string) => void) {
     setUploads((count) => count + 1);
     setStatus("");
@@ -147,7 +152,7 @@ export function BioEditor({ active, onChangeArea, onLogout }: { active: boolean;
     <aside className="dashboard-sidebar">
       <a className="dashboard-brand" href={sitePath("/bio/")} target="_blank" rel="noopener noreferrer">Xandrielly<span>Bio</span></a>
       <nav aria-label="Seções da Bio" className="dashboard-bio-nav">
-        <a href="#bio-profile-editor">Perfil</a><a href="#bio-socials-editor">Redes sociais</a><a href="#bio-releases-editor">Lançamentos</a>
+        <a href="#bio-profile-editor">Perfil</a><a href="#bio-socials-editor">Redes sociais</a><a href="#bio-releases-editor">Lançamentos</a><a href="#bio-kit-editor">Media kit</a>
       </nav>
       <button className="dashboard-logout" type="button" onClick={onLogout}>Sair</button>
     </aside>
@@ -171,6 +176,35 @@ export function BioEditor({ active, onChangeArea, onLogout }: { active: boolean;
             <MediaField label="Vídeo de fundo" value={data.backgroundVideo} video onChange={(value) => field("backgroundVideo", value)} onUpload={upload} />
             <MediaField label="Imagem do fundo quando o vídeo está parado" value={data.backgroundPoster} onChange={(value) => field("backgroundPoster", value)} onUpload={upload} />
           </div>
+        </Panel></div>
+        <div id="bio-kit-editor"><Panel title="Media kit — painel lateral">
+          <TextField label="Apresentação" value={kit.introduction} multiline onChange={(value) => kitField("introduction", value)} />
+          <div className="dashboard-form-grid">
+            <MediaField label="Vídeo de apresentação no topo" value={kit.video} video onUpload={upload} onChange={(value) => kitField("video", value)} />
+            <MediaField label="Capa do vídeo / espaço reservado" value={kit.videoPoster} onUpload={upload} onChange={(value) => kitField("videoPoster", value)} />
+          </div>
+          {([ ["venues", "Casas (uma por linha)"], ["events", "Festas e projetos (um por linha)"], ["cities", "Cidades (uma por linha)"] ] as const).map(([key, label]) =>
+            <TextField key={key} label={label} value={kit[key].join("\n")} multiline onChange={(value) => kitField(key, value.split("\n"))} />)}
+          <h3>Matérias e audiovisual</h3>
+          <ol className="editor-list" data-sort-list>{kit.press.map((item, index) => <li key={index} data-sort-index={index}>
+            <div className="editor-row"><DragHandle index={index} length={kit.press.length} label={item.outlet || "Matéria"} locked={!!uploads}
+              onMove={(target) => kitField("press", reorder(kit.press, index, target))} />
+              <strong>{item.outlet || "Nova matéria"}</strong>
+              <button type="button" onClick={() => kitField("press", kit.press.filter((_, i) => i !== index))}>Remover</button></div>
+            {([ ["outlet", "Veículo e ano"], ["title", "Título"], ["url", "Link da matéria"] ] as const).map(([key, label]) =>
+              <TextField key={key} label={label} value={item[key]} onChange={(value) => kitField("press", kit.press.map((entry, i) => i === index ? { ...entry, [key]: value } : entry))} />)}
+          </li>)}</ol>
+          <button type="button" onClick={() => kitField("press", [...kit.press, { title: "", outlet: "", url: "" }])}>Adicionar matéria</button>
+          <h3>Fotos e molduras</h3>
+          <ol className="editor-list" data-sort-list>{kit.photos.map((photo, index) => <li key={index} data-sort-index={index}>
+            <div className="editor-row"><DragHandle index={index} length={kit.photos.length} label={`Foto ${index + 1}`} locked={!!uploads}
+              onMove={(target) => kitField("photos", reorder(kit.photos, index, target))} /><strong>Foto {index + 1}</strong>
+              <button type="button" disabled={!!uploads} onClick={() => kitField("photos", kit.photos.filter((_, i) => i !== index))}>Remover foto</button></div>
+            <MediaField label="Fotografia" value={photo.src} onUpload={upload}
+              onChange={(src) => setData((current) => { const currentKit = current.mediaKit ?? defaultMediaKit; return { ...current, mediaKit: { ...currentKit, photos: currentKit.photos.map((entry, i) => i === index ? { ...entry, src } : entry) } }; })} />
+            <TextField label="Descrição acessível" value={photo.alt} onChange={(alt) => kitField("photos", kit.photos.map((entry, i) => i === index ? { ...entry, alt } : entry))} />
+          </li>)}</ol>
+          <button type="button" disabled={!!uploads} onClick={() => kitField("photos", [...kit.photos, { src: "", alt: "" }])}>Adicionar foto</button>
         </Panel></div>
         <div id="bio-socials-editor"><Panel title="Redes sociais">
           {data.socials.map((social, index) => <div className="dashboard-form-grid" key={index}>

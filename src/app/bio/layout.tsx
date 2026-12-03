@@ -1,14 +1,15 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { siteUrl } from "../site-metadata";
+import { bioIntroduction } from "../bio-data";
 
 export const metadata: Metadata = {
   title: "Xandrielly Xandon",
-  description: "Drag queen, performer, DJ, apresentadora e criadora. Links e lançamentos de Xandrielly Xandon.",
+  description: bioIntroduction,
   alternates: { canonical: siteUrl("/bio/") },
   openGraph: {
     title: "Xandrielly Xandon",
-    description: "Drag queen, performer, DJ, apresentadora e criadora.",
+    description: bioIntroduction,
     url: siteUrl("/bio/"),
     images: siteUrl("/sites/bio/cover-funk-x-tech-clear.png"),
     type: "website",
