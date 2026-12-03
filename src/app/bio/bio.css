@@ -238,7 +238,7 @@ a.bio-cover:hover { transform: rotate(-3deg); }
 }
 .bio-profile {
   position: absolute;
-  top: 59dvh;
+  top: max(59dvh, calc(32dvh + min(36dvw, 24dvh, 15rem) + 5.5rem));
   left: max(4dvw, env(safe-area-inset-left));
   max-width: 44dvw;
   line-height: 1.16;
@@ -250,10 +250,10 @@ a.bio-cover:hover { transform: rotate(-3deg); }
 .bio-email { min-height: 1.65rem; }
 .bio-releases {
   position: absolute;
-  top: 34dvh;
+  top: 32dvh;
   left: 50%;
   transform: translateX(-50%);
-  width: min(28dvw, 19dvh, 12rem);
+  width: min(36dvw, 24dvh, 15rem);
   pointer-events: auto;
 }
 @media (max-width: 600px) {
@@ -263,7 +263,7 @@ a.bio-cover:hover { transform: rotate(-3deg); }
 }
 @media (max-height: 500px) and (orientation: landscape) {
   .bio-socials { top: max(9dvh, env(safe-area-inset-top)); }
-  .bio-releases { top: 30dvh; width: min(22dvh, 7rem); }
-  .bio-profile { top: 59dvh; }
+  .bio-releases { top: 30dvh; width: min(28dvh, 9rem); }
+  .bio-profile { top: 59dvh; max-width: 36dvw; }
   .bio-email { min-height: 1.65rem; }
 }
