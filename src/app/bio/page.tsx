@@ -29,7 +29,9 @@ function InkTexture() {
       <feTurbulence type="fractalNoise" baseFrequency=".02 .07" numOctaves="2" seed="5" result="water">
         <animate attributeName="baseFrequency" values=".02 .07;.028 .085;.02 .07" dur="9s" repeatCount="indefinite" />
       </feTurbulence>
-      <feDisplacementMap in="SourceGraphic" in2="water" scale="5" xChannelSelector="R" yChannelSelector="G" />
+      <feDisplacementMap in="SourceGraphic" in2="water" scale="12" xChannelSelector="R" yChannelSelector="G">
+        <animate attributeName="scale" values="8;16;8" dur="6s" repeatCount="indefinite" />
+      </feDisplacementMap>
     </filter></defs>
   </svg>;
 }
@@ -151,9 +153,9 @@ function CopyContact({ email }: { email: string }) {
   }
 
   return <div className="bio-contact">
-    <button type="button" className="bio-email bio-ink" data-copied={copied} aria-label={`Copiar e-mail ${email}`} onClick={() => { void copy(); }}>
-      <span className="bio-email-address" aria-hidden={copied}>{email}</span>
-      <span className="bio-email-feedback" aria-hidden={!copied}>e-mail copiado</span>
+    <button type="button" className="bio-email" data-copied={copied} aria-label={`Copiar e-mail ${email}`} onClick={() => { void copy(); }}>
+      <span className="bio-email-address" aria-hidden={copied}><span className="bio-ink">{email}</span></span>
+      <span className="bio-email-feedback" aria-hidden={!copied}><span className="bio-ink">e-mail copiado</span></span>
     </button>
     <span className="sr-only" role="status">{copyFailed ? "Copie o endereço de e-mail manualmente." : copied ? "E-mail copiado" : ""}</span>
   </div>;
@@ -181,6 +183,7 @@ export default function Bio() {
     <InkTexture />
     <Backdrop video={data.backgroundVideo} poster={data.backgroundPoster} />
     <h1 className="sr-only">{data.name}</h1>
+    {data.mediaKitUrl && <a className="bio-media-kit bio-ink" href={sitePath(data.mediaKitUrl)} {...external}>Media kit ↗</a>}
     <nav className="bio-socials" aria-label="Redes sociais">
       {data.socials.map(({ label, url }, index) => {
         const icon = socialIcons[label] ?? socialIcons[["Instagram", "YouTube", "TikTok", "X / Twitter", "SoundCloud"][index]];
@@ -196,7 +199,6 @@ export default function Bio() {
           ? <a href={data.motherUrl} {...external}>{data.mother}</a> : data.mother}</p>}
         {data.location && <p className="bio-ink">{data.location}</p>}
         {data.email && <CopyContact email={data.email} />}
-        {data.mediaKitUrl && <a className="bio-media-kit bio-ink" href={sitePath(data.mediaKitUrl)} {...external}>média kit ↗</a>}
         {data.tagline && <p className="bio-ink">{data.tagline}</p>}
       </section>
       {data.releases.length > 0 && <section className="bio-releases" aria-label="Lançamentos">
