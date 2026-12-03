@@ -242,7 +242,31 @@ function MediaKit({ panelRef, open, close, kit, name, email }: {
 }) {
   const [selectedVenue, setSelectedVenue] = useState<string | null>(null);
   const previewVideo = useRef<HTMLVideoElement>(null);
+  const floating = useRef<HTMLDivElement>(null);
   useEffect(() => { if (!open) previewVideo.current?.pause(); }, [open]);
+  useEffect(() => {
+    const panel = panelRef.current;
+    const art = floating.current;
+    if (!open || !panel || !art || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let previous = panel.scrollTop;
+    let target = 0;
+    let current = 0;
+    let frame = 0;
+    const animate = () => {
+      current += (target - current) * .09;
+      target *= .93;
+      art.style.setProperty("--kit-scroll-y", `${current.toFixed(2)}px`);
+      art.style.setProperty("--kit-scroll-angle", `${(current * .12).toFixed(2)}deg`);
+      frame = Math.abs(current) + Math.abs(target) > .05 ? requestAnimationFrame(animate) : 0;
+    };
+    const scroll = () => {
+      target = Math.max(-12, Math.min(12, (panel.scrollTop - previous) * .28));
+      previous = panel.scrollTop;
+      if (!frame) frame = requestAnimationFrame(animate);
+    };
+    panel.addEventListener("scroll", scroll, { passive: true });
+    return () => { panel.removeEventListener("scroll", scroll); cancelAnimationFrame(frame); art.style.removeProperty("--kit-scroll-y"); art.style.removeProperty("--kit-scroll-angle"); };
+  }, [open, panelRef]);
   return <><section ref={panelRef} id="bio-media-panel" className="bio-kit-panel" aria-label="Media kit" inert={!open} aria-hidden={!open}>
     <header className="bio-kit-header">
       <button type="button" className="bio-kit-back bio-ink" onClick={close} aria-label="Voltar para a Bio"><ArrowLeft strokeWidth={2.5} /><span>voltar</span></button>
@@ -260,7 +284,7 @@ function MediaKit({ panelRef, open, close, kit, name, email }: {
         <h3>festas & projetos</h3><ul>{kit.events.filter(Boolean).map((event, index) => <li key={index}>{event}</li>)}</ul>
         <h3>cidades</h3><ul>{kit.cities.filter(Boolean).map((city, index) => <li key={index}>{city}</li>)}</ul>
       </section>
-      <section className="bio-kit-press"><span className="bio-kit-index bio-ink">03 / imprensa & audiovisual</span><h2 className="bio-ink">em outras telas</h2>
+      <section className="bio-kit-press"><span className="bio-kit-index bio-ink">03 / imprensa & audiovisual</span><h2 className="bio-ink">na mídia</h2>
         {kit.press.filter((item) => item.url && item.title).map((item, index) => <a key={index} href={item.url} {...external}>
           <PressLogo outlet={item.outlet} /><span className="bio-press-copy"><small>{item.outlet}</small><span>{item.title}<ArrowUpRight size={20} /></span></span>
         </a>)}
@@ -268,18 +292,18 @@ function MediaKit({ panelRef, open, close, kit, name, email }: {
       <footer className="bio-kit-footer"><h2 className="bio-ink">vamos criar uma experiência?</h2><BookingForm email={email} /><CopyContact email={email} /></footer>
     </div>
   </section>
-    <div className="bio-kit-floating" data-open={open} inert={!open} aria-hidden={!open}>
+    <div ref={floating} className="bio-kit-floating" data-open={open} inert={!open} aria-hidden={!open}><div className="bio-kit-float-art">
       <div className="bio-kit-video" aria-label={kit.video ? "Vídeo de apresentação" : "Espaço reservado para vídeo de apresentação"}>
         {kit.video ? <video ref={previewVideo} src={sitePath(kit.video)} poster={sitePath(kit.videoPoster || undefined)} controls playsInline preload="metadata" />
           : <><Image src={kit.videoPoster || defaultMediaKit.videoPoster} alt="" fill sizes="(max-width: 700px) 44vw, 32vw" /><span className="bio-ink">live experience<br /><small>vídeo em breve</small></span></>}
       </div>
       <Image className="bio-floating-frame" src="/sites/bio/press/ink-frame.png" alt="" fill sizes="(max-width: 700px) 44vw, 32vw" loading="eager" />
-    </div>
+    </div></div>
   </>;
 }
 
 function PressLogo({ outlet }: { outlet: string }) {
-  const logos: Array<[RegExp, string]> = [[/caras/i, "caras.ico"], [/fórum|forum/i, "forum.png"], [/globo|businessland/i, "businessland.png"], [/reuters/i, "reuters.svg"], [/associated|\bap\b/i, "ap.svg"]];
+  const logos: Array<[RegExp, string]> = [[/caras/i, "caras.png"], [/fórum|forum/i, "forum.png"], [/globo|businessland/i, "businessland.png"], [/reuters/i, "reuters.svg"], [/associated|\bap\b/i, "ap.svg"]];
   const logo = logos.find(([match]) => match.test(outlet))?.[1];
   return logo ? <Image className="bio-press-logo" src={`/sites/bio/press/logos/${logo}`} width={100} height={70} alt="" loading="eager" /> : <span className="bio-press-monogram">{outlet.slice(0, 2)}</span>;
 }
@@ -324,7 +348,7 @@ function BookingForm({ email }: { email: string }) {
     <small>ao enviar, seus dados serão encaminhados à assessoria pelo FormSubmit.</small>
     <button type="submit" className="bio-ink" disabled={status === "sending"}>{status === "sending" ? "enviando…" : "enviar proposta ↗"}</button>
     <p role="status" aria-live="polite">{status === "sent" ? "proposta encaminhada. obrigada pelo contato!" : status === "error" ? "envio direto indisponível. envie a proposta pelo seu aplicativo de e-mail abaixo." : status === "activation" ? "o envio direto aguarda a ativação pela assessoria. use a opção de e-mail abaixo." : ""}</p>
-    <a className="bio-booking-fallback" href={`mailto:${email}?subject=${encodeURIComponent("Booking — Xandrielly Xandon")}&body=${encodeURIComponent(draft)}`}>enviar pelo meu aplicativo de e-mail ↗</a>
+    <a className="bio-booking-fallback" href={`mailto:${email}?subject=${encodeURIComponent("Booking — Xandrielly Xandon")}&body=${encodeURIComponent(draft)}`}>enviar pelo meu aplicativo de e-mail</a>
   </form>;
 }
 

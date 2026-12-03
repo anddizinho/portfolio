@@ -64,7 +64,7 @@ export const emptyRelease: Omit<BioRelease, "id"> = {
 };
 
 export const defaultBio: BioData = {
-  designVersion: 3,
+  designVersion: 4,
   name: "Xandrielly Xandon",
   mother: "",
   motherUrl: "https://www.instagram.com/hausofxandon/",
@@ -99,7 +99,7 @@ export const defaultBio: BioData = {
 
 export function currentBio(content: BioData | null): BioData {
   if (!content) return defaultBio;
-  if (content.designVersion === 3) return { ...content, mediaKit: content.mediaKit ?? defaultMediaKit };
-  content = { ...content, description: bioIntroduction, mother: "", motherUrl: "", location: "", designVersion: 3, mediaKit: content.mediaKit ?? defaultMediaKit };
+  if (content.designVersion === 4) return { ...content, mediaKit: content.mediaKit ?? defaultMediaKit };
+  content = { ...content, description: bioIntroduction, mother: "", motherUrl: "", location: "", designVersion: 4, backgroundVideo: defaultBio.backgroundVideo, backgroundPoster: defaultBio.backgroundPoster, mediaKit: content.mediaKit ?? defaultMediaKit };
   return content;
 }
