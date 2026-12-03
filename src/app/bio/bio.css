@@ -218,3 +218,52 @@ a.bio-cover:hover { transform: rotate(-3deg); }
   .bio-email > span { transition: none; }
   .bio-socials img { animation: none; }
 }
+
+/* Positions follow the three marked areas of the reference. */
+.bio-socials {
+  position: absolute;
+  top: max(10dvh, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  padding-top: 0;
+  z-index: 2;
+  flex-wrap: nowrap;
+}
+.bio-content {
+  position: absolute;
+  inset: 0;
+  display: block;
+  padding: 0;
+  pointer-events: none;
+}
+.bio-profile {
+  position: absolute;
+  top: 59dvh;
+  left: max(4dvw, env(safe-area-inset-left));
+  max-width: 44dvw;
+  line-height: 1.16;
+  padding-block: .2rem;
+  pointer-events: auto;
+}
+.bio-profile p { margin-bottom: .08em; }
+.bio-contact { margin-top: .2rem; }
+.bio-email { min-height: 1.65rem; }
+.bio-releases {
+  position: absolute;
+  top: 34dvh;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(28dvw, 19dvh, 12rem);
+  pointer-events: auto;
+}
+@media (max-width: 600px) {
+  .bio-socials { gap: .35rem; }
+  .bio-profile { font-size: .7rem; }
+  .bio-email { font-size: .7rem; min-height: 1.65rem; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .bio-socials { top: max(9dvh, env(safe-area-inset-top)); }
+  .bio-releases { top: 30dvh; width: min(22dvh, 7rem); }
+  .bio-profile { top: 59dvh; }
+  .bio-email { min-height: 1.65rem; }
+}
