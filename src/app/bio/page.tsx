@@ -24,6 +24,12 @@ function InkTexture() {
       <feColorMatrix in="grain" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 12 -6" result="speckles" />
       <feComposite in="blots" in2="speckles" operator="in" result="extraInk" />
       <feMerge><feMergeNode in="extraInk" /><feMergeNode in="SourceGraphic" /></feMerge>
+    </filter>
+    <filter id="bio-water" x="-20%" y="-40%" width="140%" height="180%" colorInterpolationFilters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency=".02 .07" numOctaves="2" seed="5" result="water">
+        <animate attributeName="baseFrequency" values=".02 .07;.028 .085;.02 .07" dur="9s" repeatCount="indefinite" />
+      </feTurbulence>
+      <feDisplacementMap in="SourceGraphic" in2="water" scale="5" xChannelSelector="R" yChannelSelector="G" />
     </filter></defs>
   </svg>;
 }
@@ -190,6 +196,7 @@ export default function Bio() {
           ? <a href={data.motherUrl} {...external}>{data.mother}</a> : data.mother}</p>}
         {data.location && <p className="bio-ink">{data.location}</p>}
         {data.email && <CopyContact email={data.email} />}
+        {data.mediaKitUrl && <a className="bio-media-kit bio-ink" href={sitePath(data.mediaKitUrl)} {...external}>média kit ↗</a>}
         {data.tagline && <p className="bio-ink">{data.tagline}</p>}
       </section>
       {data.releases.length > 0 && <section className="bio-releases" aria-label="Lançamentos">

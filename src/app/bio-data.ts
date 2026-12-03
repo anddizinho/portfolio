@@ -17,6 +17,7 @@ export type BioData = {
   designVersion?: number;
   mother?: string;
   motherUrl?: string;
+  mediaKitUrl?: string;
   name: string;
   tagline: string;
   description: string;
@@ -37,6 +38,7 @@ export const defaultBio: BioData = {
   name: "Xandrielly Xandon",
   mother: "Mother @hausofxandon",
   motherUrl: "https://www.instagram.com/hausofxandon/",
+  mediaKitUrl: "/sites/bio/documents/mediakit-xandrielly-xandon.pdf",
   tagline: "",
   description: "DJ - PERFORMER - APRESENTADORA",
   location: "De Aracaju - Em SP",
@@ -66,7 +68,7 @@ export const defaultBio: BioData = {
 
 export function currentBio(content: BioData | null): BioData {
   if (!content) return defaultBio;
-  if (content.designVersion === 2) return content;
+  if (content.designVersion === 2) return { ...content, mediaKitUrl: content.mediaKitUrl ?? defaultBio.mediaKitUrl };
   return {
     ...content,
     designVersion: 2,
@@ -75,6 +77,7 @@ export function currentBio(content: BioData | null): BioData {
     location: defaultBio.location,
     mother: defaultBio.mother,
     motherUrl: defaultBio.motherUrl,
+    mediaKitUrl: content.mediaKitUrl ?? defaultBio.mediaKitUrl,
     backgroundVideo: defaultBio.backgroundVideo,
     backgroundPoster: defaultBio.backgroundPoster,
     releases: content.releases.map((release) => release.id === "funk-x-tech"

@@ -64,7 +64,7 @@ function MediaField({ label, value, video, onChange, onUpload }: {
   </div>;
 }
 
-const profileFields = { name: "Título", tagline: "Chamada adicional (opcional)", mother: "Texto da House", motherUrl: "Instagram da House", description: "Descrição", location: "Localização", email: "E-mail" } as const;
+const profileFields = { name: "Título", tagline: "Chamada adicional (opcional)", mother: "Texto da House", motherUrl: "Instagram da House", description: "Descrição", location: "Localização", email: "E-mail", mediaKitUrl: "Link do PDF do média kit" } as const;
 const releaseFields = { badge: "Chamada acima da capa", caption: "Texto abaixo da capa", title: "Nome do set", alt: "Descrição da imagem",
   href: "Link do lançamento", linkText: "Texto do link" } as const;
 

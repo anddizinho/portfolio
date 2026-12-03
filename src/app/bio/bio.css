@@ -247,6 +247,25 @@ a.bio-cover:hover { transform: rotate(-3deg); }
 }
 .bio-profile p { margin-bottom: .08em; }
 .bio-contact { margin-top: .2rem; }
+.bio-media-kit {
+  display: block;
+  width: fit-content;
+  margin-top: .45rem;
+  padding-block: .45rem;
+  min-height: 44px;
+  font-size: 1.7em;
+  filter: url("#bio-dirty-ink") url("#bio-water");
+  animation: bio-kit-float 7s ease-in-out infinite;
+  transform-origin: left center;
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: .15em;
+}
+@keyframes bio-kit-float {
+  0%, 100% { transform: translateY(0) rotate(-.7deg) skewX(-1deg); }
+  38% { transform: translateY(-2px) rotate(.8deg) skewX(1.4deg); }
+  72% { transform: translateY(1.5px) rotate(-.2deg) skewX(-.6deg); }
+}
 .bio-email { min-height: 1.65rem; }
 .bio-releases {
   position: absolute;
@@ -264,6 +283,9 @@ a.bio-cover:hover { transform: rotate(-3deg); }
 @media (max-height: 500px) and (orientation: landscape) {
   .bio-socials { top: max(9dvh, env(safe-area-inset-top)); }
   .bio-releases { top: 30dvh; width: min(28dvh, 9rem); }
-  .bio-profile { top: 59dvh; max-width: 36dvw; }
+  .bio-profile { top: auto; bottom: max(3.4rem, env(safe-area-inset-bottom)); max-width: 36dvw; }
   .bio-email { min-height: 1.65rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bio-media-kit { animation: none; filter: url("#bio-dirty-ink"); }
 }
