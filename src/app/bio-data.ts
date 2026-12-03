@@ -1,4 +1,4 @@
-export const socialPlatforms = ["Instagram", "YouTube", "TikTok", "X / Twitter", "SoundCloud"] as const;
+export const socialPlatforms = ["Instagram", "YouTube", "TikTok", "X / Twitter", "SoundCloud", "WhatsApp"] as const;
 
 export type BioRelease = {
   id: string;
@@ -24,6 +24,8 @@ export type BioData = {
   description: string;
   location: string;
   email: string;
+  whatsapp?: string;
+  whatsappLabel?: string;
   backgroundVideo: string;
   backgroundPoster: string;
   socials: Array<{ label: string; url: string }>;
@@ -64,7 +66,7 @@ export const emptyRelease: Omit<BioRelease, "id"> = {
 };
 
 export const defaultBio: BioData = {
-  designVersion: 4,
+  designVersion: 5,
   name: "Xandrielly Xandon",
   mother: "",
   motherUrl: "https://www.instagram.com/hausofxandon/",
@@ -74,6 +76,8 @@ export const defaultBio: BioData = {
   location: "",
   mediaKit: defaultMediaKit,
   email: "assessoriaxandrielly@gmail.com",
+  whatsapp: "https://wa.me/5511981107495",
+  whatsappLabel: "WhatsApp · +55 11 98110-7495",
   backgroundVideo: "/sites/bio/dreamina-background.mp4",
   backgroundPoster: "/sites/bio/dreamina-poster.webp",
   socials: [
@@ -82,6 +86,7 @@ export const defaultBio: BioData = {
     { label: "TikTok", url: "https://www.tiktok.com/@xandriellyxandon" },
     { label: "X / Twitter", url: "https://twitter.com/xandrielyxandon" },
     { label: "SoundCloud", url: "https://soundcloud.com/xandriellyxandon/funk-x-tech-remaster" },
+    { label: "WhatsApp", url: "https://wa.me/5511981107495" },
   ],
   releases: [{
     ...emptyRelease,
@@ -99,7 +104,11 @@ export const defaultBio: BioData = {
 
 export function currentBio(content: BioData | null): BioData {
   if (!content) return defaultBio;
-  if (content.designVersion === 4) return { ...content, mediaKit: content.mediaKit ?? defaultMediaKit };
-  content = { ...content, description: bioIntroduction, mother: "", motherUrl: "", location: "", designVersion: 4, backgroundVideo: defaultBio.backgroundVideo, backgroundPoster: defaultBio.backgroundPoster, mediaKit: content.mediaKit ?? defaultMediaKit };
-  return content;
+  if (content.designVersion !== 4 && content.designVersion !== 5) {
+    content = { ...content, description: bioIntroduction, mother: "", motherUrl: "", location: "", backgroundVideo: defaultBio.backgroundVideo, backgroundPoster: defaultBio.backgroundPoster };
+  }
+  return { ...content, designVersion: 5, mediaKit: content.mediaKit ?? defaultMediaKit,
+    whatsapp: content.whatsapp ?? defaultBio.whatsapp, whatsappLabel: content.whatsappLabel ?? defaultBio.whatsappLabel,
+    socials: content.socials.some((social) => social.label.toLowerCase() === "whatsapp") ? content.socials : [...content.socials, { label: "WhatsApp", url: defaultBio.whatsapp! }],
+  };
 }

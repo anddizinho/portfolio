@@ -481,6 +481,14 @@ html:has(.bio), body:has(.bio) { overflow: hidden; overscroll-behavior: none; }
 .bio-venue-back { border-bottom-color: #151515; }
 @media (prefers-reduced-motion: reduce) { .bio-kit-float-art { animation: none; } }
 .bio-press-logo[src$="/caras.png"], .bio-press-logo[src$="/ap.svg"] { filter: grayscale(1); }
+.bio-whatsapp { display: block; width: fit-content; max-width: 100%; padding-top: .35rem; text-transform: lowercase; text-decoration: underline; text-underline-offset: .18em; }
+.bio-contact-links .bio-contact { margin-top: 0; }
+.bio-socials { max-width: 96vw; }
+.bio-socials a { flex-shrink: 1; min-width: 0; }
+@media (max-width: 600px) {
+  .bio-socials { gap: .2rem; width: min(96vw, 23rem); justify-content: space-between; }
+  .bio-socials a { width: clamp(2.4rem, 14vw, 3.25rem); height: clamp(2.4rem, 14vw, 3.25rem); flex-shrink: 1; }
+}
 @media (min-width: 1100px) {
   .bio-kit-mosaic .bio-kit-photo { grid-column: span 2; }
   .bio-kit-mosaic .bio-kit-photo:last-child { grid-column: 3 / span 2; width: 100%; }

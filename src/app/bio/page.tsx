@@ -12,7 +12,7 @@ import "./bio.css";
 const external = { target: "_blank", rel: "noopener noreferrer" };
 const socialIcons: Record<string, string> = {
   Instagram: "instagram", YouTube: "youtube", TikTok: "tiktok",
-  "X / Twitter": "twitter", Twitter: "twitter", X: "twitter", SoundCloud: "soundcloud",
+  "X / Twitter": "twitter", Twitter: "twitter", X: "twitter", SoundCloud: "soundcloud", WhatsApp: "whatsapp",
 };
 
 function InkTexture() {
@@ -170,6 +170,13 @@ function CopyContact({ email }: { email: string }) {
   </div>;
 }
 
+function ContactLinks({ email, whatsapp, whatsappLabel }: Pick<BioData, "email" | "whatsapp" | "whatsappLabel">) {
+  return <div className="bio-contact-links">
+    {whatsapp && <a className="bio-whatsapp bio-ink" href={whatsapp} {...external}>{whatsappLabel || "WhatsApp"}</a>}
+    {email && <CopyContact email={email} />}
+  </div>;
+}
+
 export default function Bio() {
   const [data, setData] = useState(() => currentBio(published as BioData));
   const [kitOpen, setKitOpen] = useState(false);
@@ -226,19 +233,20 @@ export default function Bio() {
         {data.mother && <p className="bio-ink">{data.motherUrl
           ? <a href={data.motherUrl} {...external}>{data.mother}</a> : data.mother}</p>}
         {data.location && <p className="bio-ink">{data.location}</p>}
-        {data.email && <CopyContact email={data.email} />}
+        <ContactLinks email={data.email} whatsapp={data.whatsapp} whatsappLabel={data.whatsappLabel} />
         {data.tagline && <p className="bio-ink">{data.tagline}</p>}
       </section>
       {data.releases.length > 0 && <section className="bio-releases" aria-label="Lançamentos">
         {data.releases.map((release) => <Release key={release.id} release={release} />)}
       </section>}
     </div>
-    <MediaKit panelRef={kitPanel} open={kitOpen} close={closeKit} kit={data.mediaKit ?? defaultMediaKit} name={data.name} email={data.email} />
+    <MediaKit panelRef={kitPanel} open={kitOpen} close={closeKit} kit={data.mediaKit ?? defaultMediaKit} name={data.name} email={data.email} whatsapp={data.whatsapp} whatsappLabel={data.whatsappLabel} />
   </main>;
 }
 
-function MediaKit({ panelRef, open, close, kit, name, email }: {
+function MediaKit({ panelRef, open, close, kit, name, email, whatsapp, whatsappLabel }: {
   panelRef: React.RefObject<HTMLElement | null>; open: boolean; close(): void; kit: BioMediaKit; name: string; email: string;
+  whatsapp?: string; whatsappLabel?: string;
 }) {
   const [selectedVenue, setSelectedVenue] = useState<string | null>(null);
   const previewVideo = useRef<HTMLVideoElement>(null);
@@ -276,12 +284,11 @@ function MediaKit({ panelRef, open, close, kit, name, email }: {
       <section className="bio-kit-about"><span className="bio-kit-index bio-ink">01 / sobre</span><h2 className="bio-ink">{name.toLowerCase()}</h2><p>{kit.introduction}</p></section>
       <div className="bio-kit-mosaic" aria-label="Mosaico de fotografias">{kit.photos.map((photo, index) => <KitPhoto key={photo.src + index} photo={photo} index={index} />)}</div>
       <section className="bio-kit-circuit"><span className="bio-kit-index bio-ink">02 / pistas & conexões</span><h2 className="bio-ink">por onde passei</h2>
-        <h3>casas</h3><ul className="bio-kit-venues">{kit.venues.filter(Boolean).map((venue, index) => <li key={index}>
+        <h3>casas & projetos</h3><ul className="bio-kit-venues" aria-label="Casas e projetos">{Array.from(new Set([...kit.venues, ...kit.events].filter(Boolean))).map((venue, index) => <li key={index}>
           <button type="button" className="bio-venue" aria-pressed={selectedVenue === venue} onClick={() => setSelectedVenue(selectedVenue === venue ? null : venue)}>
             <span className="bio-venue-inner"><span className="bio-venue-front">{venue}</span><span className="bio-venue-back" aria-hidden="true">{venue}</span></span>
           </button>
         </li>)}</ul>
-        <h3>festas & projetos</h3><ul>{kit.events.filter(Boolean).map((event, index) => <li key={index}>{event}</li>)}</ul>
         <h3>cidades</h3><ul>{kit.cities.filter(Boolean).map((city, index) => <li key={index}>{city}</li>)}</ul>
       </section>
       <section className="bio-kit-press"><span className="bio-kit-index bio-ink">03 / imprensa & audiovisual</span><h2 className="bio-ink">na mídia</h2>
@@ -289,7 +296,7 @@ function MediaKit({ panelRef, open, close, kit, name, email }: {
           <PressLogo outlet={item.outlet} /><span className="bio-press-copy"><small>{item.outlet}</small><span>{item.title}<ArrowUpRight size={20} /></span></span>
         </a>)}
       </section>
-      <footer className="bio-kit-footer"><h2 className="bio-ink">vamos criar uma experiência?</h2><BookingForm email={email} /><CopyContact email={email} /></footer>
+      <footer className="bio-kit-footer"><h2 className="bio-ink">vamos criar uma experiência?</h2><BookingForm email={email} /><ContactLinks email={email} whatsapp={whatsapp} whatsappLabel={whatsappLabel} /></footer>
     </div>
   </section>
     <div ref={floating} className="bio-kit-floating" data-open={open} inert={!open} aria-hidden={!open}><div className="bio-kit-float-art">

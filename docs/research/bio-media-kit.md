@@ -53,3 +53,11 @@ Logos hospedados localmente, sem requests de terceiros durante a exibição:
 - BusinessLand (editora do case Globo): https://businessland.com.br/wp-content/uploads/2024/12/Logo-Businessland-1.png
 - Reuters: https://www.svgrepo.com/show/449201/reuters.svg
 - AP: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/associated-press.svg
+
+## WhatsApp e circuito unificado
+
+WhatsApp de assessoria recuperado do PDF original e da conversa de booking: `https://wa.me/5511981107495`. Aparece acima do e-mail na Bio e no rodapé do Media kit, além de integrar as seis redes do topo. Link e rótulo editáveis no dashboard. Casas e festas/projetos são exibidos juntos, sem duplicatas, com o mesmo hover e flip e apenas uma seleção persistente por vez.
+
+Ícone em `public/sites/bio/icons/whatsapp-cybersigil.png`, gerado com a ferramenta integrada de imagem, transparência preservada, usando o Instagram existente como referência de família visual. Prompt final:
+
+> Generate one WhatsApp social icon as a new member of the exact icon family in the provided reference image. Replace the recognizable central Instagram camera with the recognizable WhatsApp telephone handset within a speech bubble. Preserve the reference's black ink-only cyber sigilism, fluid thin elliptical arcs and symmetric long organic spikes, analog photocopied grunge, imperfect inky edges, square composition. Clear legible central WhatsApp shape at small size, ornamental edges airy and fine. Entire background genuinely transparent, black ink only, no colored green, no text, no rectangular background, no 3D, no shadow. One isolated centered icon filling about 85% of a square PNG.
