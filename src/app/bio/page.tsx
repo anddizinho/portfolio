@@ -183,7 +183,6 @@ export default function Bio() {
     <InkTexture />
     <Backdrop video={data.backgroundVideo} poster={data.backgroundPoster} />
     <h1 className="sr-only">{data.name}</h1>
-    {data.mediaKitUrl && <a className="bio-media-kit bio-ink" href={sitePath(data.mediaKitUrl)} {...external}>Media kit ↗</a>}
     <nav className="bio-socials" aria-label="Redes sociais">
       {data.socials.map(({ label, url }, index) => {
         const icon = socialIcons[label] ?? socialIcons[["Instagram", "YouTube", "TikTok", "X / Twitter", "SoundCloud"][index]];
@@ -192,6 +191,7 @@ export default function Bio() {
         </a>;
       })}
     </nav>
+    {data.mediaKitUrl && <a className="bio-media-kit bio-ink" href={sitePath(data.mediaKitUrl)} {...external}>Media kit ↗</a>}
     <div className="bio-content">
       <section className="bio-profile" aria-label="Sobre e contato">
         <p className="bio-description bio-ink">{data.description}</p>
