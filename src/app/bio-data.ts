@@ -36,6 +36,8 @@ export type BioMediaKit = {
   video: string;
   videoPoster: string;
   introduction: string;
+  formats?: string[];
+  highlights?: Array<{ title: string; description: string }>;
   venues: string[];
   events: string[];
   cities: string[];
@@ -47,10 +49,17 @@ export const bioIntroduction = "Uma experiência sonora e visual que conecta o f
 export const defaultMediaKit: BioMediaKit = {
   video: "",
   videoPoster: "/sites/bio/press/photo-1.jpg",
-  introduction: "Xandrielly Xandon é drag queen, DJ, performer e apresentadora. De Aracaju, em São Paulo, é mother da Haus of Xandon. Sua criação conecta música, performance, imagem e cultura queer.",
+  introduction: "De Aracaju, em São Paulo, Xandrielly Xandon é drag queen, DJ, performer, apresentadora e criadora. Sua pesquisa aproxima o funk brasileiro da música eletrônica e transforma a pista em uma experiência sonora e visual, atravessada pela estética underground, pela experimentação de imagem e pela cultura queer.\n\nMother da Haus of Xandon, conecta sua trajetória individual à criação coletiva e à maternidade drag. Música, figurino, maquiagem e audiovisual fazem parte de uma mesma linguagem: uma presença artística que se constrói tanto na cabine quanto no palco.\n\nCom registros públicos de atuação desde 2018, sua trajetória inclui o documentário Drag: A Arte da Resistência, da CARAS Brasil, a seleção para o Caps Drag Show, do Carlos Capslock, e a participação na ação Falas de Orgulho, da Globo, na Parada de São Paulo. Seu trabalho circula por casas, festas e projetos em diferentes cidades brasileiras.",
+  formats: ["DJ set — curadoria e mixagem que conectam funk brasileiro e música eletrônica à energia da pista.", "Drag performance — figurino, maquiagem e presença cênica em apresentações autorais.", "Apresentação / host — condução de eventos, festas e experiências de marca."],
+  highlights: [
+    { title: "2018 / primeiros registros", description: "Participação em iniciativas culturais LGBTQIA+ em São Paulo, incluindo a Pós Parada LGBT+ da Universidade Anhembi Morumbi." },
+    { title: "2019 / Haus of Xandon & CARAS", description: "Atuação coletiva na Haus of Xandon e participação na websérie documental Drag: A Arte da Resistência." },
+    { title: "2023 / Carlos Capslock", description: "Uma das quatro artistas selecionadas para a sexta edição do Caps Drag Show, com registro na Revista Fórum." },
+    { title: "2024 / Falas de Orgulho", description: "Participação na ativação da Globo durante a Parada do Orgulho de São Paulo. Registros fotográficos daquela edição também circularam na Reuters e na Associated Press." },
+  ],
   venues: ["High", "Blue Space", "Loppen", "Volt Club", "Eupho", "Igrejinha"],
   events: ["Baile da Sasha", "Move Nite", "Minhoqueens", "Carlos Capslock", "HalloQueen", "Pop&Funk+", "Noitão da Dona Edite"],
-  cities: ["São Paulo · SP", "Bauru · SP", "Vitória · ES", "Palmas · TO"],
+  cities: ["São Paulo · SP", "Bauru · SP", "Vitória · ES", "Palmas · TO", "Rio de Janeiro · RJ", "Aracaju · SE", "Ribeirão Preto · SP", "Florianópolis · SC", "Pouso Alegre · MG"],
   press: [
     { outlet: "CARAS Brasil · 2019", title: "Drag: A Arte da Resistência — episódio 2", url: "https://www.youtube.com/watch?v=h5GLktqpiuc" },
     { outlet: "Revista Fórum · 2023", title: "Caps Drag Show / Carlos Capslock", url: "https://revistaforum.com.br/lgbtqiap/concurso-de-drag-queens-promete-agitar-sao-paulo/" },
@@ -66,7 +75,7 @@ export const emptyRelease: Omit<BioRelease, "id"> = {
 };
 
 export const defaultBio: BioData = {
-  designVersion: 5,
+  designVersion: 6,
   name: "Xandrielly Xandon",
   mother: "",
   motherUrl: "https://www.instagram.com/hausofxandon/",
@@ -77,7 +86,7 @@ export const defaultBio: BioData = {
   mediaKit: defaultMediaKit,
   email: "assessoriaxandrielly@gmail.com",
   whatsapp: "https://wa.me/5511981107495",
-  whatsappLabel: "WhatsApp · +55 11 98110-7495",
+  whatsappLabel: "WhatsApp · (11) 98110-7495",
   backgroundVideo: "/sites/bio/dreamina-background.mp4",
   backgroundPoster: "/sites/bio/dreamina-poster.webp",
   socials: [
@@ -104,11 +113,15 @@ export const defaultBio: BioData = {
 
 export function currentBio(content: BioData | null): BioData {
   if (!content) return defaultBio;
-  if (content.designVersion !== 4 && content.designVersion !== 5) {
+  if (![4, 5, 6].includes(content.designVersion ?? 0)) {
     content = { ...content, description: bioIntroduction, mother: "", motherUrl: "", location: "", backgroundVideo: defaultBio.backgroundVideo, backgroundPoster: defaultBio.backgroundPoster };
   }
-  return { ...content, designVersion: 5, mediaKit: content.mediaKit ?? defaultMediaKit,
-    whatsapp: content.whatsapp ?? defaultBio.whatsapp, whatsappLabel: content.whatsappLabel ?? defaultBio.whatsappLabel,
+  const kit = content.mediaKit ?? defaultMediaKit;
+  return { ...content, designVersion: 6, mediaKit: content.designVersion === 6 ? kit : {
+      ...kit, introduction: defaultMediaKit.introduction, formats: kit.formats ?? defaultMediaKit.formats, highlights: kit.highlights ?? defaultMediaKit.highlights,
+      cities: Array.from(new Set([...kit.cities, ...defaultMediaKit.cities])),
+    },
+    whatsapp: content.whatsapp ?? defaultBio.whatsapp, whatsappLabel: (content.whatsappLabel ?? defaultBio.whatsappLabel)?.replace(/\+55\s*11/, "(11)"),
     socials: content.socials.some((social) => social.label.toLowerCase() === "whatsapp") ? content.socials : [...content.socials, { label: "WhatsApp", url: defaultBio.whatsapp! }],
   };
 }

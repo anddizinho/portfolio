@@ -449,17 +449,6 @@ html:has(.bio), body:has(.bio) { overflow: hidden; overscroll-behavior: none; }
 .bio-kit-press a > .bio-press-copy { display: block; }
 .bio-press-copy > span { display: flex; align-items: start; justify-content: space-between; gap: .5rem; }
 .bio-press-monogram { font-size: 2rem; }
-.bio-booking { margin-block: 1.5rem 2rem; font-family: Arial, sans-serif; font-size: .85rem; }
-.bio-booking-grid { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 0 1rem; }
-.bio-booking label { display: grid; gap: .4rem; margin-bottom: 1.1rem; }
-.bio-booking :is(input,select,textarea) { box-sizing: border-box; width: 100%; min-width: 0; border: 0; border-bottom: 1px solid #151515; border-radius: 0; padding: .6rem .3rem; background: #ffffff80; color: #151515; font: 400 16px/1.35 Arial,sans-serif; }
-.bio-booking textarea { resize: vertical; }
-.bio-booking .bio-booking-honey { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; pointer-events: none; }
-.bio-booking small { display: block; font-size: .65rem; }
-.bio-booking > button { display: block; margin-top: 1rem; padding: .5rem 0; background: none; color: inherit; border: 0; font: 400 clamp(1.4rem,2.5vw,2rem)/1.3 "Syne Tactile",serif; cursor: pointer; text-decoration: underline; }
-.bio-booking > button:disabled { opacity: .5; cursor: wait; }
-.bio-booking > p { min-height: 2.5em; }
-.bio-booking-fallback { display: inline-block; padding-block: .7rem; text-decoration: underline; }
 .bio-kit-body :is(h2,h3,p,.bio-kit-index,.bio-press-copy,.bio-booking label,.bio-booking small,.bio-booking-fallback) { text-shadow: 0 0 2px #fff, 0 0 4px #ffffffa6; }
 
 .bio-kit-floating { width: min(88vw, 70rem); right: 6vw; top: max(5rem, 8dvh); padding: 0; translate: 0 var(--kit-scroll-y, 0px); rotate: var(--kit-scroll-angle, 0deg); }
@@ -508,3 +497,46 @@ html:has(.bio), body:has(.bio) { overflow: hidden; overscroll-behavior: none; }
 @media (prefers-reduced-motion: reduce) {
   .bio-kit-floating, .bio-venue-inner { transition-duration: .01s; }
 }
+
+/* Final responsive overrides: contact clarity and media-kit video release. */
+.bio-contact-links, .bio-contact-links :is(a,button,span) {
+  filter: none; text-shadow: none; -webkit-text-stroke: 0;
+}
+.bio-contact-links { font-family: Arial, sans-serif; font-size: clamp(.68rem, 1vw, .95rem); line-height: 1.4; }
+.bio-contact-links .bio-email { font-family: inherit; font-size: inherit; letter-spacing: 0; }
+.bio-kit-floating {
+  width: min(88vw, 70rem); right: 6vw; top: max(5rem, 8dvh); padding: 0;
+  translate: 0 calc(var(--kit-travel-y, 0px) + var(--kit-scroll-y, 0px));
+}
+.bio-kit-floating .bio-kit-video { width: 100%; height: auto; aspect-ratio: 16 / 9; max-height: none; }
+.bio-kit-body { padding-top: calc(max(5rem, 8dvh) + min(49.5vw, 39.375rem) + 3rem); }
+.bio-kit-formats ul { padding-left: 1.1rem; font: .95rem/1.6 Arial,sans-serif; }
+.bio-kit-formats li { margin-block: .7rem; }
+.bio-kit-highlights article { padding-block: 1rem; border-top: 1px solid #15151555; }
+.bio-kit-highlights h3 { margin: 0 0 .5rem; font-weight: 400; font-size: 1.1rem; }
+.bio-kit-highlights p { font: .9rem/1.6 Arial,sans-serif; margin: 0; }
+.bio-kit-about p { margin-bottom: 1.2rem; }
+.bio-release { position: relative; }
+.bio-release h2 {
+  position: absolute; left: calc(50% - 46vw); top: calc(100% + .6rem);
+  width: 58vw; margin: 0; padding: .35em 0; text-align: left;
+  font-size: clamp(.9rem, 1.5vw, 1.25rem); animation: bio-set-float 7s ease-in-out infinite;
+}
+.bio-release h2 .bio-set-title { justify-content: flex-start; }
+.bio-release h2 .bio-set-title > span { transform-origin: left center; }
+.bio-release-caption {
+  position: absolute; right: calc(50% - 46vw); top: calc(100% + .9rem);
+  width: 25vw; margin: 0; text-align: right; font-size: clamp(.7rem, 1.15vw, 1rem);
+}
+@keyframes bio-set-float {
+  0%,100% { translate: 0 0; rotate: -.5deg; }
+  50% { translate: 0 -4px; rotate: .5deg; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .bio-kit-floating { top: 3.8rem; }
+  .bio-kit-body { padding-top: calc(3.8rem + min(49.5vw, 39.375rem) + 3rem); }
+  .bio-release h2 { left: calc(50% - 10vw); width: 36vw; font-size: .75rem; }
+  .bio-release-caption { width: 18vw; font-size: .65rem; }
+  .bio-contact-links { font-size: .6rem; }
+}
+@media (prefers-reduced-motion: reduce) { .bio-release h2 { animation: none; } }

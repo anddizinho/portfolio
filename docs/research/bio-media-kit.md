@@ -42,7 +42,7 @@ Quatro variações reutilizáveis da textura são aplicadas em SVG/CSS, com seme
 - O PDF original permanece preservado; o botão principal passa a abrir o painel.
 - Nenhuma alteração na estrutura do banco ou nas permissões de acesso.
 
-## Formulário de booking
+## Formulário de booking (histórico — removido a pedido do usuário)
 
 Campos: nome, e-mail, evento, cidade, data, formato, orçamento opcional e mensagem. Envio via FormSubmit AJAX; não usa tokens e não exige servidor do GitHub Pages. Documentação: https://formsubmit.co/ e https://formsubmit.co/ajax-documentation . O serviço requer ativação do destinatário por e-mail no primeiro uso. Os testes de envio desta sessão receberam 403/timeout; não foi confirmado recebimento no destino. A interface só confirma encaminhamento após resposta positiva do serviço, preserva os campos em caso de falha e oferece link mailto com todos os campos preenchidos. Esse link abre o aplicativo de e-mail do visitante, que conclui o envio manualmente. Não alegar entrega automática validada.
 
@@ -61,3 +61,15 @@ WhatsApp de assessoria recuperado do PDF original e da conversa de booking: `htt
 Ícone em `public/sites/bio/icons/whatsapp-cybersigil.png`, gerado com a ferramenta integrada de imagem, transparência preservada, usando o Instagram existente como referência de família visual. Prompt final:
 
 > Generate one WhatsApp social icon as a new member of the exact icon family in the provided reference image. Replace the recognizable central Instagram camera with the recognizable WhatsApp telephone handset within a speech bubble. Preserve the reference's black ink-only cyber sigilism, fluid thin elliptical arcs and symmetric long organic spikes, analog photocopied grunge, imperfect inky edges, square composition. Clear legible central WhatsApp shape at small size, ornamental edges airy and fine. Entire background genuinely transparent, black ink only, no colored green, no text, no rectangular background, no 3D, no shadow. One isolated centered icon filling about 85% of a square PNG.
+
+## Revisão final de 03/12/2026
+
+- E-mail, confirmação de cópia e número do WhatsApp usam fonte limpa, sem filtro, manchas ou stroke. O rótulo mostra `(11) 98110-7495`; o link mantém `5511981107495`.
+- Formulário, integração FormSubmit e alternativa de envio preenchido foram removidos da interface e do código de execução. Contato direto por WhatsApp e cópia do e-mail permanecem.
+- Nome do set flutua à esquerda e a chamada fica à direita. Em paisagem compacta, a distribuição preserva o espaço da biografia.
+- Vídeo com proporção real 16:9. A sobreposição fica fixa até o mosaico se aproximar da base do vídeo; depois recebe o deslocamento da rolagem, saindo da tela junto com o conteúdo. Ao subir a página, o comportamento se inverte continuamente.
+- Cidades acrescentadas pelo usuário: Rio de Janeiro, Aracaju, Ribeirão Preto, Florianópolis e Pouso Alegre.
+- Biografia ampliada, formatos de apresentação e quatro marcos históricos. Informações recuperadas da conversa **Identidade de Xandrielly Xandon**, que originou o dossiê. O Word original não foi localizado no sistema de arquivos ou na busca de documentos do Drive; não se afirma ter relido esse arquivo. Não foram acrescentados dados dos documentos privados não relacionados encontrados na busca.
+- Não se atribui o Prêmio Caio individualmente à artista. Não há cachês, métricas ou exigências técnicas inventadas.
+- Formatos e destaques editáveis no dashboard.
+- Validação em navegador: cinco tamanhos sem rolagem na Bio, rótulos do set separados, contatos sem filtros, formulário ausente, proporção CSS 16:9 e vídeo deslocando após alcançar o mosaico.

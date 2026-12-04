@@ -5,7 +5,7 @@ import { sitePath } from "../site-path";
 import { readPage } from "../site-data";
 import published from "../published-bio.json";
 import { ArrowLeft, ArrowUpRight, Volume2, VolumeX } from "lucide-react";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState } from "react";
 import { currentBio, defaultMediaKit, type BioData, type BioRelease, type BioMediaKit } from "../bio-data";
 import "./bio.css";
 
@@ -163,8 +163,8 @@ function CopyContact({ email }: { email: string }) {
 
   return <div className="bio-contact">
     <button type="button" className="bio-email" data-copied={copied} aria-label={`Copiar e-mail ${email}`} onClick={() => { void copy(); }}>
-      <span className="bio-email-address" aria-hidden={copied}><span className="bio-ink">{email}</span></span>
-      <span className="bio-email-feedback" aria-hidden={!copied}><span className="bio-ink">e-mail copiado</span></span>
+      <span className="bio-email-address" aria-hidden={copied}><span>{email}</span></span>
+      <span className="bio-email-feedback" aria-hidden={!copied}><span>e-mail copiado</span></span>
     </button>
     <span className="sr-only" role="status">{copyFailed ? "Copie o endereço de e-mail manualmente." : copied ? "E-mail copiado" : ""}</span>
   </div>;
@@ -172,7 +172,7 @@ function CopyContact({ email }: { email: string }) {
 
 function ContactLinks({ email, whatsapp, whatsappLabel }: Pick<BioData, "email" | "whatsapp" | "whatsappLabel">) {
   return <div className="bio-contact-links">
-    {whatsapp && <a className="bio-whatsapp bio-ink" href={whatsapp} {...external}>{whatsappLabel || "WhatsApp"}</a>}
+    {whatsapp && <a className="bio-whatsapp" href={whatsapp} {...external}>{whatsappLabel || "WhatsApp"}</a>}
     {email && <CopyContact email={email} />}
   </div>;
 }
@@ -255,11 +255,21 @@ function MediaKit({ panelRef, open, close, kit, name, email, whatsapp, whatsappL
   useEffect(() => {
     const panel = panelRef.current;
     const art = floating.current;
-    if (!open || !panel || !art || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!open || !panel || !art) return;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let previous = panel.scrollTop;
     let target = 0;
     let current = 0;
     let frame = 0;
+    let releaseAt = 0;
+    const travel = () => art.style.setProperty("--kit-travel-y", `${-Math.max(0, panel.scrollTop - releaseAt)}px`);
+    const measure = () => {
+      const mosaic = panel.querySelector<HTMLElement>(".bio-kit-mosaic");
+      if (!mosaic) return;
+      const mosaicTop = mosaic.getBoundingClientRect().top - panel.getBoundingClientRect().top + panel.scrollTop;
+      releaseAt = Math.max(0, mosaicTop - parseFloat(getComputedStyle(art).top) - art.offsetHeight - 24);
+      travel();
+    };
     const animate = () => {
       current += (target - current) * .09;
       target *= .93;
@@ -268,12 +278,20 @@ function MediaKit({ panelRef, open, close, kit, name, email, whatsapp, whatsappL
       frame = Math.abs(current) + Math.abs(target) > .05 ? requestAnimationFrame(animate) : 0;
     };
     const scroll = () => {
+      travel();
+      if (reduced) return;
       target = Math.max(-12, Math.min(12, (panel.scrollTop - previous) * .28));
       previous = panel.scrollTop;
       if (!frame) frame = requestAnimationFrame(animate);
     };
     panel.addEventListener("scroll", scroll, { passive: true });
-    return () => { panel.removeEventListener("scroll", scroll); cancelAnimationFrame(frame); art.style.removeProperty("--kit-scroll-y"); art.style.removeProperty("--kit-scroll-angle"); };
+    const observer = new ResizeObserver(measure);
+    observer.observe(art);
+    const body = panel.querySelector(".bio-kit-body");
+    if (body) observer.observe(body);
+    window.addEventListener("resize", measure);
+    measure();
+    return () => { panel.removeEventListener("scroll", scroll); window.removeEventListener("resize", measure); observer.disconnect(); cancelAnimationFrame(frame); art.style.removeProperty("--kit-scroll-y"); art.style.removeProperty("--kit-scroll-angle"); art.style.removeProperty("--kit-travel-y"); };
   }, [open, panelRef]);
   return <><section ref={panelRef} id="bio-media-panel" className="bio-kit-panel" aria-label="Media kit" inert={!open} aria-hidden={!open}>
     <header className="bio-kit-header">
@@ -281,8 +299,10 @@ function MediaKit({ panelRef, open, close, kit, name, email, whatsapp, whatsappL
       <span className="bio-ink">media kit / {name.toLowerCase()}</span>
     </header>
     <div className="bio-kit-body">
-      <section className="bio-kit-about"><span className="bio-kit-index bio-ink">01 / sobre</span><h2 className="bio-ink">{name.toLowerCase()}</h2><p>{kit.introduction}</p></section>
+      <section className="bio-kit-about"><span className="bio-kit-index bio-ink">01 / sobre</span><h2 className="bio-ink">{name.toLowerCase()}</h2>{kit.introduction.split(/\n\s*\n/).map((paragraph, index) => <p key={index}>{paragraph}</p>)}</section>
       <div className="bio-kit-mosaic" aria-label="Mosaico de fotografias">{kit.photos.map((photo, index) => <KitPhoto key={photo.src + index} photo={photo} index={index} />)}</div>
+      <section className="bio-kit-formats"><h2 className="bio-ink">na pista & no palco</h2><ul>{(kit.formats ?? defaultMediaKit.formats)?.map((format, index) => <li key={index}>{format}</li>)}</ul></section>
+      <section className="bio-kit-highlights"><h2 className="bio-ink">trajetória em destaque</h2>{(kit.highlights ?? defaultMediaKit.highlights)?.map((highlight, index) => <article key={index}><h3>{highlight.title}</h3><p>{highlight.description}</p></article>)}</section>
       <section className="bio-kit-circuit"><span className="bio-kit-index bio-ink">02 / pistas & conexões</span><h2 className="bio-ink">por onde passei</h2>
         <h3>casas & projetos</h3><ul className="bio-kit-venues" aria-label="Casas e projetos">{Array.from(new Set([...kit.venues, ...kit.events].filter(Boolean))).map((venue, index) => <li key={index}>
           <button type="button" className="bio-venue" aria-pressed={selectedVenue === venue} onClick={() => setSelectedVenue(selectedVenue === venue ? null : venue)}>
@@ -296,7 +316,7 @@ function MediaKit({ panelRef, open, close, kit, name, email, whatsapp, whatsappL
           <PressLogo outlet={item.outlet} /><span className="bio-press-copy"><small>{item.outlet}</small><span>{item.title}<ArrowUpRight size={20} /></span></span>
         </a>)}
       </section>
-      <footer className="bio-kit-footer"><h2 className="bio-ink">vamos criar uma experiência?</h2><BookingForm email={email} /><ContactLinks email={email} whatsapp={whatsapp} whatsappLabel={whatsappLabel} /></footer>
+      <footer className="bio-kit-footer"><h2 className="bio-ink">vamos criar uma experiência?</h2><ContactLinks email={email} whatsapp={whatsapp} whatsappLabel={whatsappLabel} /></footer>
     </div>
   </section>
     <div ref={floating} className="bio-kit-floating" data-open={open} inert={!open} aria-hidden={!open}><div className="bio-kit-float-art">
@@ -313,50 +333,6 @@ function PressLogo({ outlet }: { outlet: string }) {
   const logos: Array<[RegExp, string]> = [[/caras/i, "caras.png"], [/fórum|forum/i, "forum.png"], [/globo|businessland/i, "businessland.png"], [/reuters/i, "reuters.svg"], [/associated|\bap\b/i, "ap.svg"]];
   const logo = logos.find(([match]) => match.test(outlet))?.[1];
   return logo ? <Image className="bio-press-logo" src={`/sites/bio/press/logos/${logo}`} width={100} height={70} alt="" loading="eager" /> : <span className="bio-press-monogram">{outlet.slice(0, 2)}</span>;
-}
-
-function BookingForm({ email }: { email: string }) {
-  const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error" | "activation">("idle");
-  const [draft, setDraft] = useState("");
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (status === "sending") return;
-    const form = event.currentTarget;
-    const fields = new FormData(form);
-    if (fields.get("_honey")) return;
-    setStatus("sending");
-    try {
-      const response = await fetch(`https://formsubmit.co/ajax/${email}`, {
-        method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify({ ...Object.fromEntries(fields), _subject: "Booking — Xandrielly Xandon", _template: "table" }),
-        signal: AbortSignal.timeout(20000),
-      });
-      const result = await response.json();
-      if (!response.ok || (result.success !== "true" && result.success !== true)) throw new Error("Form submission failed");
-      if (/activat|confirm/i.test(String(result.message))) { setStatus("activation"); return; }
-      setStatus("sent"); form.reset();
-    } catch { setStatus("error"); }
-  }
-  return <form className="bio-booking" onSubmit={(event) => { void submit(event); }} onChange={(event) => {
-    const fields = new FormData(event.currentTarget);
-    setDraft([["nome", "name"], ["e-mail", "email"], ["evento", "evento"], ["cidade", "cidade"], ["data", "data"], ["formato", "formato"], ["orçamento", "orcamento"], ["mensagem", "mensagem"]].map(([label, key]) => `${label}: ${fields.get(key) ?? ""}`).join("\n"));
-  }}>
-    <div className="bio-booking-grid">
-      <label>seu nome<input name="name" autoComplete="name" required maxLength={120} /></label>
-      <label>e-mail<input type="email" name="email" autoComplete="email" required maxLength={254} /></label>
-      <label>festa / evento<input name="evento" required maxLength={160} /></label>
-      <label>cidade / estado<input name="cidade" required maxLength={120} /></label>
-      <label>data prevista<input type="date" name="data" /></label>
-      <label>formato<select name="formato" required defaultValue=""><option value="" disabled>selecione</option><option>DJ set</option><option>Drag performance</option><option>Apresentação / host</option><option>Projeto personalizado</option></select></label>
-    </div>
-    <label>orçamento disponível (opcional)<input name="orcamento" maxLength={100} /></label>
-    <label>conte um pouco da sua ideia<textarea name="mensagem" rows={4} required maxLength={5000} /></label>
-    <label className="bio-booking-honey" aria-hidden="true">deixe vazio<input name="_honey" tabIndex={-1} autoComplete="off" /></label>
-    <small>ao enviar, seus dados serão encaminhados à assessoria pelo FormSubmit.</small>
-    <button type="submit" className="bio-ink" disabled={status === "sending"}>{status === "sending" ? "enviando…" : "enviar proposta ↗"}</button>
-    <p role="status" aria-live="polite">{status === "sent" ? "proposta encaminhada. obrigada pelo contato!" : status === "error" ? "envio direto indisponível. envie a proposta pelo seu aplicativo de e-mail abaixo." : status === "activation" ? "o envio direto aguarda a ativação pela assessoria. use a opção de e-mail abaixo." : ""}</p>
-    <a className="bio-booking-fallback" href={`mailto:${email}?subject=${encodeURIComponent("Booking — Xandrielly Xandon")}&body=${encodeURIComponent(draft)}`}>enviar pelo meu aplicativo de e-mail</a>
-  </form>;
 }
 
 function KitPhoto({ photo, index }: { photo: BioMediaKit["photos"][number]; index: number }) {

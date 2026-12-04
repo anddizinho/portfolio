@@ -179,6 +179,14 @@ export function BioEditor({ active, onChangeArea, onLogout }: { active: boolean;
         </Panel></div>
         <div id="bio-kit-editor"><Panel title="Media kit — painel lateral">
           <TextField label="Apresentação" value={kit.introduction} multiline onChange={(value) => kitField("introduction", value)} />
+          <TextField label="Formatos de apresentação (um por linha)" value={(kit.formats ?? defaultMediaKit.formats ?? []).join("\n")} multiline onChange={(value) => kitField("formats", value.split("\n"))} />
+          <h3>Destaques da trajetória</h3>
+          {(kit.highlights ?? defaultMediaKit.highlights ?? []).map((highlight, index, highlights) => <div className="dashboard-form-grid" key={index}>
+            <TextField label="Ano / marco" value={highlight.title} onChange={(title) => kitField("highlights", highlights.map((item, i) => i === index ? { ...item, title } : item))} />
+            <TextField label="Descrição do marco" value={highlight.description} multiline onChange={(description) => kitField("highlights", highlights.map((item, i) => i === index ? { ...item, description } : item))} />
+            <button type="button" onClick={() => kitField("highlights", highlights.filter((_, i) => i !== index))}>Remover destaque</button>
+          </div>)}
+          <button type="button" onClick={() => kitField("highlights", [...(kit.highlights ?? defaultMediaKit.highlights ?? []), { title: "", description: "" }])}>Adicionar destaque</button>
           <div className="dashboard-form-grid">
             <MediaField label="Vídeo de apresentação no topo" value={kit.video} video onUpload={upload} onChange={(value) => kitField("video", value)} />
             <MediaField label="Capa do vídeo / espaço reservado" value={kit.videoPoster} onUpload={upload} onChange={(value) => kitField("videoPoster", value)} />
