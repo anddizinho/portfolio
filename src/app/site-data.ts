@@ -20,10 +20,14 @@ export async function readPage<T>(page: PageName, signal?: AbortSignal): Promise
 }
 
 export async function verifyEditor() {
+  const { error: initializationError } = await backend().auth.initialize();
+  if (initializationError) throw new Error(`Não foi possível concluir o login: ${initializationError.message}`);
   const { data: { user }, error: authError } = await backend().auth.getUser();
-  if (authError || !user) throw new Error("Entre com sua conta GitHub para editar.");
+  if (authError) throw new Error(`Não foi possível validar a sessão: ${authError.message}`);
+  if (!user) throw new Error("Entre com sua conta GitHub para editar.");
   const { data, error } = await backend().from("site_editors").select("user_id").eq("user_id", user.id).maybeSingle();
-  if (error || !data) throw new Error("Esta conta GitHub não tem acesso de edição.");
+  if (error) throw new Error(`Não foi possível verificar o acesso de edição: ${error.message}`);
+  if (!data) throw new Error("Sua conta GitHub entrou, mas ainda não está habilitada como editora deste site.");
 }
 
 export async function enterEditor() {

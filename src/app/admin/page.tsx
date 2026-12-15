@@ -179,11 +179,19 @@ export default function Admin() {
   const [showPreview, setShowPreview] = useState(true);
   const [area, setArea] = useState<"portfolio" | "bio">("portfolio");
   useEffect(() => {
-    void Promise.all([verifyEditor(), readPage<PortfolioData>("portfolio")]).then(([, result]) => {
+    let cancelled = false;
+    async function loadEditor() {
+      await verifyEditor();
+      const result = await readPage<PortfolioData>("portfolio");
+      if (cancelled) return;
       if (result.content) setData(refreshCaseArt(result.content));
       setRevision(result.revision);
       setAuthorized(true);
-    }).catch(() => {}).finally(() => setBusy(false));
+    }
+    void loadEditor().catch((error: unknown) => {
+      if (!cancelled) setMessage(error instanceof Error ? error.message : "Não foi possível abrir o painel. Tente entrar novamente.");
+    }).finally(() => { if (!cancelled) setBusy(false); });
+    return () => { cancelled = true; };
   }, []);
 
   async function login(event: FormEvent<HTMLFormElement>) {
