@@ -280,7 +280,7 @@ export default function Admin() {
   }
 
   if (!authorized) return <main className="dashboard-login">
-    <a href={sitePath("/")}>← Portfólio</a><h1>Área de edição</h1>
+    <a href="/portfolio/">← Portfólio</a><h1>Área de edição</h1>
     <form onSubmit={login} className="editor-login">
       <button disabled={busy}>{busy ? "Aguarde…" : "Entrar com GitHub"}</button>
     </form>
@@ -301,7 +301,7 @@ export default function Admin() {
   return <>
   <main className="dashboard-shell" data-preview={showPreview} hidden={area !== "portfolio"}>
     <aside className="dashboard-sidebar">
-      <a className="dashboard-brand" href={sitePath("/")}>Calazans<span>Portfólio</span></a>
+      <a className="dashboard-brand" href="/portfolio/">Calazans<span>Portfólio</span></a>
       <nav aria-label="Seções do portfólio" data-sort-list>
         {data.sections.map((section, index) => {
           const Icon = sectionIcons[section.id];
@@ -406,7 +406,7 @@ export default function Admin() {
     </div>
     {showPreview && <aside className="dashboard-preview">
       <header><strong>Prévia</strong><small>Rascunho</small></header>
-      <iframe ref={previewRef} src={sitePath("/?preview=editor")} title="Prévia do portfólio" onLoad={() => previewRef.current?.contentWindow?.postMessage({ type: "portfolio-draft", ...draft.current }, window.location.origin)} />
+      <iframe ref={previewRef} src="/portfolio/?preview=editor" title="Prévia do portfólio" onLoad={() => previewRef.current?.contentWindow?.postMessage({ type: "portfolio-draft", ...draft.current }, window.location.origin)} />
     </aside>}
   </main>
   <BioEditor active={area === "bio"} onChangeArea={setArea} onLogout={logout} />

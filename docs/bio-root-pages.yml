@@ -1,4 +1,4 @@
-name: Publish Bio at account root
+name: Publish Bio and admin at account root
 on:
   workflow_dispatch:
   schedule:
@@ -50,10 +50,10 @@ jobs:
       - run: npm ci
       - run: node scripts/pages-preflight.mjs
       - run: npm run build
-      - name: Package only Bio and its resources
+      - name: Package Bio, shared admin and resources
         run: |
           mkdir publish
-          cp -R out/bio out/_next out/sites publish/
+          cp -R out/bio out/admin out/_next out/sites publish/
           cp out/.nojekyll publish/
           echo '${{ needs.source.outputs.sha }}' > publish/bio/source-version.txt
           printf '<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=/portfolio/"><a href="/portfolio/">Portfólio</a>' > publish/index.html
