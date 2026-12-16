@@ -1,0 +1,74 @@
+name: Publish Bio at account root
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '*/30 * * * *'
+concurrency:
+  group: bio-root-pages
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    outputs:
+      sha: ${{ steps.check.outputs.sha }}
+      changed: ${{ steps.check.outputs.changed }}
+    steps:
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha=$(gh api repos/anddizinho/portfolio/commits/main --jq .sha)
+          deployed=$(curl -fsSL 'https://anddizinho.github.io/bio/source-version.txt' || true)
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          if [ "$sha" != "$deployed" ] || [ "${{ github.event_name }}" = workflow_dispatch ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+  build:
+    needs: source
+    if: needs.source.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: read
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+      NEXT_PUBLIC_BASE_PATH: ''
+      NEXT_PUBLIC_SITE_URL: https://anddizinho.github.io
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          repository: anddizinho/portfolio
+          ref: ${{ needs.source.outputs.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - uses: actions/configure-pages@v5
+      - run: npm ci
+      - run: node scripts/pages-preflight.mjs
+      - run: npm run build
+      - name: Package only Bio and its resources
+        run: |
+          mkdir publish
+          cp -R out/bio out/_next out/sites publish/
+          cp out/.nojekyll publish/
+          echo '${{ needs.source.outputs.sha }}' > publish/bio/source-version.txt
+          printf '<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=/portfolio/"><a href="/portfolio/">Portfólio</a>' > publish/index.html
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: publish
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deployment

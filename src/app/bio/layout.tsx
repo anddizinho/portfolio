@@ -6,11 +6,11 @@ import { bioIntroduction } from "../bio-data";
 export const metadata: Metadata = {
   title: "Xandrielly Xandon",
   description: bioIntroduction,
-  alternates: { canonical: siteUrl("/bio/") },
+  alternates: { canonical: "https://anddizinho.github.io/bio/" },
   openGraph: {
     title: "Xandrielly Xandon",
     description: bioIntroduction,
-    url: siteUrl("/bio/"),
+    url: "https://anddizinho.github.io/bio/",
     images: siteUrl("/sites/bio/cover-funk-x-tech-clear.png"),
     type: "website",
   },

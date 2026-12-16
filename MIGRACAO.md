@@ -1,5 +1,7 @@
 # Portfólio no GitHub Pages
 
+A Bio também é publicada em `https://anddizinho.github.io/bio/` pelo repositório `anddizinho.github.io`. Seu workflow usa o código deste repositório, sem duplicar o desenvolvimento. Ele verifica atualizações a cada 30 minutos e pode ser executado manualmente em Actions para publicar imediatamente. Os textos e uploads continuam no mesmo Supabase e no mesmo admin em `/portfolio/admin/`. O modelo do workflow está em `docs/bio-root-pages.yml`.
+
 O portfólio, a Bio e a interface de edição são exportados para `out/`. O Supabase guarda as páginas publicadas e os uploads. A pasta do GPT Sites é independente.
 
 ## Supabase

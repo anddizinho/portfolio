@@ -233,8 +233,8 @@ export default function Bio() {
         {data.mother && <p className="bio-ink">{data.motherUrl
           ? <a href={data.motherUrl} {...external}>{data.mother}</a> : data.mother}</p>}
         {data.location && <p className="bio-ink">{data.location}</p>}
-        <ContactLinks email={data.email} whatsapp={data.whatsapp} whatsappLabel={data.whatsappLabel} />
         {data.tagline && <p className="bio-ink">{data.tagline}</p>}
+        <ContactLinks email={data.email} whatsapp={data.whatsapp} whatsappLabel={data.whatsappLabel} />
       </section>
       {data.releases.length > 0 && <section className="bio-releases" aria-label="Lançamentos">
         {data.releases.map((release) => <Release key={release.id} release={release} />)}
@@ -257,47 +257,41 @@ function MediaKit({ panelRef, open, close, kit, name, email, whatsapp, whatsappL
     const art = floating.current;
     if (!open || !panel || !art) return;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let previous = panel.scrollTop;
-    let target = 0;
-    let current = 0;
+    let progress = 0;
     let frame = 0;
-    let releaseAt = 0;
-    const travel = () => art.style.setProperty("--kit-travel-y", `${-Math.max(0, panel.scrollTop - releaseAt)}px`);
-    const measure = () => {
-      const mosaic = panel.querySelector<HTMLElement>(".bio-kit-mosaic");
-      if (!mosaic) return;
-      const mosaicTop = mosaic.getBoundingClientRect().top - panel.getBoundingClientRect().top + panel.scrollTop;
-      releaseAt = Math.max(0, mosaicTop - parseFloat(getComputedStyle(art).top) - art.offsetHeight - 24);
-      travel();
+    const update = () => {
+      const target = Math.min(1, Math.max(0, panel.scrollTop / 180));
+      progress = reduced ? target : progress + (target - progress) * .14;
+      if (Math.abs(target - progress) < .001) progress = target;
+      const compactWidth = Math.min(160, Math.max(88, window.innerWidth * .12));
+      const compactScale = Math.min(1, compactWidth / art.offsetWidth);
+      art.style.setProperty("--kit-video-scale", String(1 - progress * (1 - compactScale)));
+      art.style.setProperty("--kit-video-angle", `${-7 * (1 - progress)}deg`);
+      art.dataset.compact = String(progress > .9);
+      frame = progress === target ? 0 : requestAnimationFrame(update);
     };
-    const animate = () => {
-      current += (target - current) * .09;
-      target *= .93;
-      art.style.setProperty("--kit-scroll-y", `${current.toFixed(2)}px`);
-      art.style.setProperty("--kit-scroll-angle", `${(current * .12).toFixed(2)}deg`);
-      frame = Math.abs(current) + Math.abs(target) > .05 ? requestAnimationFrame(animate) : 0;
-    };
-    const scroll = () => {
-      travel();
-      if (reduced) return;
-      target = Math.max(-12, Math.min(12, (panel.scrollTop - previous) * .28));
-      previous = panel.scrollTop;
-      if (!frame) frame = requestAnimationFrame(animate);
-    };
+    const scroll = () => { if (!frame) frame = requestAnimationFrame(update); };
     panel.addEventListener("scroll", scroll, { passive: true });
-    const observer = new ResizeObserver(measure);
-    observer.observe(art);
-    const body = panel.querySelector(".bio-kit-body");
-    if (body) observer.observe(body);
-    window.addEventListener("resize", measure);
-    measure();
-    return () => { panel.removeEventListener("scroll", scroll); window.removeEventListener("resize", measure); observer.disconnect(); cancelAnimationFrame(frame); art.style.removeProperty("--kit-scroll-y"); art.style.removeProperty("--kit-scroll-angle"); art.style.removeProperty("--kit-travel-y"); };
+    window.addEventListener("resize", scroll);
+    scroll();
+    return () => {
+      panel.removeEventListener("scroll", scroll);
+      window.removeEventListener("resize", scroll);
+      cancelAnimationFrame(frame);
+    };
   }, [open, panelRef]);
   return <><section ref={panelRef} id="bio-media-panel" className="bio-kit-panel" aria-label="Media kit" inert={!open} aria-hidden={!open}>
     <header className="bio-kit-header">
       <button type="button" className="bio-kit-back bio-ink" onClick={close} aria-label="Voltar para a Bio"><ArrowLeft strokeWidth={2.5} /><span>voltar</span></button>
       <span className="bio-ink">media kit / {name.toLowerCase()}</span>
     </header>
+    <div ref={floating} className="bio-kit-floating" data-open={open} inert={!open} aria-hidden={!open}><div className="bio-kit-float-art">
+      <div className="bio-kit-video" aria-label={kit.video ? "Vídeo de apresentação" : "Espaço reservado para vídeo de apresentação"}>
+        {kit.video ? <video ref={previewVideo} src={sitePath(kit.video)} poster={sitePath(kit.videoPoster || undefined)} controls playsInline preload="metadata" />
+          : <><Image src={kit.videoPoster || defaultMediaKit.videoPoster} alt="" fill sizes="(max-width: 700px) 44vw, 32vw" /><span className="bio-ink">live experience<br /><small>vídeo em breve</small></span></>}
+      </div>
+      <Image className="bio-floating-frame" src="/sites/bio/press/ink-frame.png" alt="" fill sizes="(max-width: 700px) 44vw, 32vw" loading="eager" />
+    </div></div>
     <div className="bio-kit-body">
       <section className="bio-kit-about"><span className="bio-kit-index bio-ink">01 / sobre</span><h2 className="bio-ink">{name.toLowerCase()}</h2>{kit.introduction.split(/\n\s*\n/).map((paragraph, index) => <p key={index}>{paragraph}</p>)}</section>
       <div className="bio-kit-mosaic" aria-label="Mosaico de fotografias">{kit.photos.map((photo, index) => <KitPhoto key={photo.src + index} photo={photo} index={index} />)}</div>
@@ -319,13 +313,7 @@ function MediaKit({ panelRef, open, close, kit, name, email, whatsapp, whatsappL
       <footer className="bio-kit-footer"><h2 className="bio-ink">vamos criar uma experiência?</h2><ContactLinks email={email} whatsapp={whatsapp} whatsappLabel={whatsappLabel} /></footer>
     </div>
   </section>
-    <div ref={floating} className="bio-kit-floating" data-open={open} inert={!open} aria-hidden={!open}><div className="bio-kit-float-art">
-      <div className="bio-kit-video" aria-label={kit.video ? "Vídeo de apresentação" : "Espaço reservado para vídeo de apresentação"}>
-        {kit.video ? <video ref={previewVideo} src={sitePath(kit.video)} poster={sitePath(kit.videoPoster || undefined)} controls playsInline preload="metadata" />
-          : <><Image src={kit.videoPoster || defaultMediaKit.videoPoster} alt="" fill sizes="(max-width: 700px) 44vw, 32vw" /><span className="bio-ink">live experience<br /><small>vídeo em breve</small></span></>}
-      </div>
-      <Image className="bio-floating-frame" src="/sites/bio/press/ink-frame.png" alt="" fill sizes="(max-width: 700px) 44vw, 32vw" loading="eager" />
-    </div></div>
+
   </>;
 }
 

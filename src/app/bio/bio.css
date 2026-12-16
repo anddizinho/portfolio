@@ -540,3 +540,61 @@ html:has(.bio), body:has(.bio) { overflow: hidden; overscroll-behavior: none; }
   .bio-contact-links { font-size: .6rem; }
 }
 @media (prefers-reduced-motion: reduce) { .bio-release h2 { animation: none; } }
+
+/* One scroll surface, including the floating film and the empty margins. */
+.bio-kit-panel { touch-action: pan-y; -webkit-overflow-scrolling: touch; }
+.bio-kit-floating {
+  position: sticky; top: max(5rem, env(safe-area-inset-top)); right: auto;
+  width: min(88vw, 70rem, calc((100dvh - 7rem) * 16 / 9)); height: 0;
+  margin: 0 6vw 0 auto; padding: 0; translate: none; rotate: none;
+  transform: none; pointer-events: none;
+}
+.bio-kit-floating[data-open="true"] { transform: none; }
+.bio-kit-float-art {
+  transform-origin: top right;
+  transform: scale(var(--kit-video-scale, 1)) rotate(var(--kit-video-angle, -7deg));
+  animation: none; pointer-events: auto; touch-action: pan-y; will-change: transform;
+}
+.bio-kit-floating .bio-kit-video { aspect-ratio: 16 / 9; height: auto; }
+.bio-kit-body {
+  padding-top: calc(min(49.5vw, 39.375rem, (100dvh - 7rem) * .88) + 3rem);
+}
+.bio-kit-mosaic .bio-kit-photo:first-child .bio-kit-portrait {
+  aspect-ratio: 2 / 3; object-fit: contain; object-position: center;
+}
+
+/* Keep the set together, opposite the contact block at the same baseline. */
+.bio-profile {
+  top: auto; bottom: max(9dvh, 2.8rem, env(safe-area-inset-bottom));
+  width: min(43vw, 27rem); max-width: none; font-weight: 700; line-height: 1.12;
+}
+.bio-profile p { margin-bottom: .22em; }
+.bio-profile .bio-contact-links { margin-top: .6rem; font-weight: 700; }
+.bio-releases {
+  top: auto; bottom: max(9dvh, 2.8rem, env(safe-area-inset-bottom));
+  left: auto; right: max(4dvw, env(safe-area-inset-right)); transform: none;
+  width: min(30vw, 21dvh, 13rem);
+}
+.bio-release { display: flex; flex-direction: column; align-items: center; gap: .25rem; }
+.bio-release .bio-cover { order: 0; }
+.bio-release h2 {
+  order: 1; position: static; width: 100%; margin: 0; padding: .35em 0 .1em;
+  text-align: center; font-size: clamp(.65rem, 1.2vw, 1.1rem);
+}
+.bio-release h2 .bio-set-title { justify-content: center; }
+.bio-release-caption {
+  order: 2; position: static; width: 100%; text-align: center; margin: 0;
+  font-size: clamp(.65rem, 1vw, .95rem);
+}
+@media (max-width: 600px) {
+  .bio-profile { width: 49vw; font-size: clamp(.65rem, 2.7vw, .85rem); }
+  .bio-profile .bio-contact-links { font-size: clamp(.56rem, 2.25vw, .7rem); }
+  .bio-releases { width: min(33vw, 20dvh); }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .bio-profile, .bio-releases { bottom: max(5dvh, 1rem, env(safe-area-inset-bottom)); }
+  .bio-profile { width: 36vw; font-size: clamp(.6rem, 2dvh, .8rem); }
+  .bio-releases { width: min(24vw, 31dvh); }
+  .bio-release h2, .bio-release-caption { font-size: .6rem; }
+  .bio-kit-floating { top: 3.6rem; }
+}
