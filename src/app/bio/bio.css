@@ -108,7 +108,7 @@
   font-size: clamp(.75rem, 1.1vw, 1.15rem);
   line-height: 1.45;
   text-wrap: pretty;
-  text-transform: lowercase;
+  text-transform: none;
 }
 .bio-profile p { margin: 0 0 .28em; }
 .bio-description { max-width: 22em; }
@@ -176,7 +176,7 @@ a.bio-cover:hover { transform: rotate(-3deg); }
 .bio-set-title { display: flex; width: 100%; min-width: 0; justify-content: center; align-items: baseline; }
 .bio-set-title > span { display: block; flex: 0 0 auto; width: max-content; white-space: nowrap; transform-origin: center; }
 .bio-release h2 a:hover { text-decoration: underline; text-underline-offset: .2em; }
-.bio-release-caption { grid-area: caption; margin-top: .25rem; font-size: clamp(.65rem, .8vw, .85rem); text-transform: lowercase; }
+.bio-release-caption { grid-area: caption; margin-top: .25rem; font-size: clamp(.65rem, .8vw, .85rem); text-transform: none; }
 .bio-release-caption a { display: inline-block; padding-block: .5rem; text-decoration: underline; text-underline-offset: .2em; }
 .bio-release-video { grid-area: art; width: 100%; max-height: 18rem; }
 @media (max-width: 600px) {
@@ -350,7 +350,7 @@ html:has(.bio), body:has(.bio) { overflow: hidden; overscroll-behavior: none; }
   transform: translateX(101%); visibility: hidden;
   transition: transform 1.05s cubic-bezier(.22, 1, .36, 1), visibility 1.05s;
   scrollbar-width: thin; scrollbar-color: #15151555 transparent;
-  text-transform: lowercase;
+  text-transform: none;
 }
 .bio[data-kit-open="true"] .bio-kit-panel { transform: translateX(0); visibility: visible; }
 .bio-kit-header { position: sticky; top: 0; z-index: 4; display: flex; align-items: center; justify-content: space-between; gap: .6rem; padding: max(1rem, env(safe-area-inset-top)) clamp(.8rem, 2vw, 2.5rem) .8rem; background: #f3f3f1e8; backdrop-filter: blur(14px); font-size: .75rem; }
@@ -432,7 +432,7 @@ html:has(.bio), body:has(.bio) { overflow: hidden; overscroll-behavior: none; }
 .bio-kit-mosaic .bio-kit-photo { grid-column: span 3; margin: -4% -8%; padding: 7%; transform: rotate(-7deg); z-index: 1; }
 .bio-kit-mosaic .bio-kit-photo:nth-child(2n) { transform: rotate(7deg) translateY(14%); z-index: 2; }
 .bio-kit-mosaic .bio-kit-photo:nth-child(3n) { transform: rotate(-4deg); z-index: 3; }
-.bio-kit-mosaic .bio-kit-photo:nth-child(3n) .bio-kit-portrait { aspect-ratio: 1.4; }
+.bio-kit-mosaic .bio-kit-photo:nth-child(3n) .bio-kit-portrait { aspect-ratio: 2 / 3; }
 .bio-kit-mosaic .bio-kit-photo:nth-child(4n) { transform: rotate(10deg); z-index: 4; }
 .bio-kit-mosaic .bio-kit-photo:last-child { grid-column: 2 / span 4; width: 85%; justify-self: center; }
 .bio-kit-circuit .bio-kit-venues { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .6rem; }
@@ -470,7 +470,7 @@ html:has(.bio), body:has(.bio) { overflow: hidden; overscroll-behavior: none; }
 .bio-venue-back { border-bottom-color: #151515; }
 @media (prefers-reduced-motion: reduce) { .bio-kit-float-art { animation: none; } }
 .bio-press-logo[src$="/caras.png"], .bio-press-logo[src$="/ap.svg"] { filter: grayscale(1); }
-.bio-whatsapp { display: block; width: fit-content; max-width: 100%; padding-top: .35rem; text-transform: lowercase; text-decoration: underline; text-underline-offset: .18em; }
+.bio-whatsapp { display: block; width: fit-content; max-width: 100%; padding-top: .35rem; text-transform: none; text-decoration: underline; text-underline-offset: .18em; }
 .bio-contact-links .bio-contact { margin-top: 0; }
 .bio-socials { max-width: 96vw; }
 .bio-socials a { flex-shrink: 1; min-width: 0; }
@@ -598,3 +598,15 @@ html:has(.bio), body:has(.bio) { overflow: hidden; overscroll-behavior: none; }
   .bio-release h2, .bio-release-caption { font-size: .6rem; }
   .bio-kit-floating { top: 3.6rem; }
 }
+
+/* Each portrait keeps its vertical frame; case comes exclusively from editor text. */
+.bio-kit-mosaic .bio-kit-photo .bio-kit-portrait { aspect-ratio: 2 / 3; object-fit: contain; object-position: center; }
+.bio-kit-video-motion { position: relative; animation: bio-video-sway 7s ease-in-out infinite; transform-origin: center; }
+.bio-kit-video-motion > .bio-floating-frame { inset: 0; }
+.bio-release-video { aspect-ratio: 16 / 9; }
+@keyframes bio-video-sway {
+  0%,100% { transform: translateY(0) rotate(-.8deg) scale(1); }
+  45% { transform: translateY(8px) rotate(1deg) scale(1.025); }
+  75% { transform: translateY(-4px) rotate(-.5deg) scale(.99); }
+}
+@media (prefers-reduced-motion: reduce) { .bio-kit-video-motion { animation: none; } }

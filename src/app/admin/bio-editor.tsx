@@ -2,6 +2,8 @@
 
 import Image from "../site-image";
 import { sitePath } from "../site-path";
+import { VideoPlayer } from "../video-player";
+import { videoSource } from "../video-source";
 import { readPage } from "../site-data";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { currentBio, defaultBio, defaultMediaKit, emptyRelease, socialPlatforms, type BioData, type BioRelease, type BioMediaKit } from "../bio-data";
@@ -34,10 +36,11 @@ function TextField({ label, value, onChange, multiline = false }: {
   </label></div>;
 }
 
-function MediaField({ label, value, video, onChange, onUpload }: {
+function MediaField({ label, value, video, dailymotionPlayerId, onChange, onUpload }: {
   label: string;
   value: string;
   video?: boolean;
+  dailymotionPlayerId?: string;
   onChange(value: string): void;
   onUpload(file: File, onChange: (url: string) => void): Promise<void>;
 }) {
@@ -45,10 +48,12 @@ function MediaField({ label, value, video, onChange, onUpload }: {
   const previewable = /^\/(?!\/)|^https:\/\//.test(value);
   return <div className="editor-field" data-media="true">
     {previewable && <div className="dashboard-thumbnail">
-      {video ? <video src={sitePath(value)} preload="metadata" muted playsInline controls />
+      {video ? <VideoPlayer src={value} title={label} preview dailymotionPlayerId={dailymotionPlayerId} />
         : <Image src={value} fill alt={label} sizes="200px" unoptimized />}
     </div>}
     <TextField label={label} value={value} onChange={onChange} />
+    {video && <small>Envie MP4/WebM do dispositivo ou cole um link HTTPS de vídeo, YouTube, Vimeo ou Dailymotion.</small>}
+    {video && value && videoSource(value, dailymotionPlayerId).kind === "invalid" && <small role="status">{(() => { const source = videoSource(value, dailymotionPlayerId); return source.kind === "invalid" ? source.error : ""; })()}</small>}
     <label className="editor-upload">{uploading ? "Enviando…" : "Enviar arquivo"}
       <input type="file" disabled={uploading}
         accept={video ? "video/mp4,video/webm" : "image/jpeg,image/png,image/webp,image/avif,image/gif"}
@@ -170,10 +175,12 @@ export function BioEditor({ active, onChangeArea, onLogout }: { active: boolean;
       </header>
       {loaded && <>
         <div id="bio-profile-editor"><Panel title="Perfil e fundo">
+          <TextField label="Player ID do Dailymotion (opcional; necessário para links dessa plataforma)" value={data.dailymotionPlayerId ?? ""} onChange={(value) => field("dailymotionPlayerId", value)} />
+          <small>No Dailymotion Studio, configure este Player com reprodução automática, sem controles e sem logotipo. Arquivos e YouTube/Vimeo dispensam este campo.</small>
           <div className="dashboard-form-grid">{(Object.keys(profileFields) as (keyof typeof profileFields)[]).map((key) =>
             <TextField key={key} label={profileFields[key]} value={data[key] ?? ""} multiline={key === "description"} onChange={(value) => field(key, value)} />)}</div>
           <div className="dashboard-form-grid">
-            <MediaField label="Vídeo de fundo" value={data.backgroundVideo} video onChange={(value) => field("backgroundVideo", value)} onUpload={upload} />
+            <MediaField label="Vídeo de fundo" value={data.backgroundVideo} video dailymotionPlayerId={data.dailymotionPlayerId} onChange={(value) => field("backgroundVideo", value)} onUpload={upload} />
             <MediaField label="Imagem do fundo quando o vídeo está parado" value={data.backgroundPoster} onChange={(value) => field("backgroundPoster", value)} onUpload={upload} />
           </div>
         </Panel></div>
@@ -188,7 +195,7 @@ export function BioEditor({ active, onChangeArea, onLogout }: { active: boolean;
           </div>)}
           <button type="button" onClick={() => kitField("highlights", [...(kit.highlights ?? defaultMediaKit.highlights ?? []), { title: "", description: "" }])}>Adicionar destaque</button>
           <div className="dashboard-form-grid">
-            <MediaField label="Vídeo de apresentação no topo" value={kit.video} video onUpload={upload} onChange={(value) => kitField("video", value)} />
+            <MediaField label="Vídeo de apresentação no topo" value={kit.video} video dailymotionPlayerId={data.dailymotionPlayerId} onUpload={upload} onChange={(value) => kitField("video", value)} />
             <MediaField label="Capa do vídeo / espaço reservado" value={kit.videoPoster} onUpload={upload} onChange={(value) => kitField("videoPoster", value)} />
           </div>
           {([ ["venues", "Casas (uma por linha)"], ["events", "Festas e projetos (um por linha)"], ["cities", "Cidades (uma por linha)"] ] as const).map(([key, label]) =>
@@ -240,7 +247,7 @@ export function BioEditor({ active, onChangeArea, onLogout }: { active: boolean;
                   onChange={(event) => releaseField(item.id, "showTitle", event.target.checked)} /> Exibir nome do set na Bio</label>
                 <div className="dashboard-form-grid">
                   <MediaField label="Imagem de capa" value={item.image} onChange={(value) => releaseField(item.id, "image", value)} onUpload={upload} />
-                  <MediaField label="Vídeo" value={item.video} video onChange={(value) => releaseField(item.id, "video", value)} onUpload={upload} />
+                  <MediaField label="Vídeo" value={item.video} video dailymotionPlayerId={data.dailymotionPlayerId} onChange={(value) => releaseField(item.id, "video", value)} onUpload={upload} />
                 </div>
               </>}
             </li>)}</ol>

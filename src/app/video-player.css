@@ -1,0 +1,25 @@
+.bio-video-player { position: relative; width: 100%; height: 100%; min-height: 0; }
+.bio-video-player > video, .bio-provider-host, .bio-provider-host > div, .bio-provider-host iframe {
+  width: 100%; height: 100%; border: 0; display: block;
+}
+.bio-video-player > video { object-fit: contain; }
+.bio-provider-host { position: absolute; inset: 0; }
+.bio-video-audio {
+  position: absolute; z-index: 4; right: .5rem; bottom: .5rem;
+  display: grid; place-items: center; width: 44px; height: 44px;
+  border: 0; background: #15151566; color: white; border-radius: 50%;
+  cursor: pointer; pointer-events: auto;
+}
+.bio-video-player .bio-video-error {
+  position: absolute; inset: 0; z-index: 3; display: grid; place-content: center;
+  padding: 1rem; margin: 0; background: #151515; color: white;
+  font: 14px/1.45 Arial,sans-serif; text-align: center;
+}
+.bio-backdrop.bio-video-player { position: fixed; }
+.bio-video-background > video { object-fit: cover; }
+.bio-video-background .bio-provider-host {
+  inset: auto; top: 50%; left: 50%; width: max(100%, 177.78dvh);
+  height: max(100%, 56.25vw); transform: translate(-50%, -50%);
+}
+.bio[data-kit-open="true"] .bio-video-background .bio-provider-host { height: max(100dvh, 112.5vw); }
+.bio-audio { pointer-events: auto; }

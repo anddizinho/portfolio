@@ -26,6 +26,7 @@ export type BioData = {
   email: string;
   whatsapp?: string;
   whatsappLabel?: string;
+  dailymotionPlayerId?: string;
   backgroundVideo: string;
   backgroundPoster: string;
   socials: Array<{ label: string; url: string }>;

@@ -1,13 +1,13 @@
 "use client";
 
 import Image from "../site-image";
-import { sitePath } from "../site-path";
 import { readPage } from "../site-data";
 import published from "../published-bio.json";
-import { ArrowLeft, ArrowUpRight, Volume2, VolumeX } from "lucide-react";
+import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { currentBio, defaultMediaKit, type BioData, type BioRelease, type BioMediaKit } from "../bio-data";
 import "./bio.css";
+import { VideoPlayer } from "../video-player";
 
 const external = { target: "_blank", rel: "noopener noreferrer" };
 const socialIcons: Record<string, string> = {
@@ -45,42 +45,10 @@ function InkTexture() {
   </svg>;
 }
 
-function Backdrop({ video, poster }: { video: string; poster: string }) {
-  const motion = useRef<HTMLVideoElement>(null);
-  const [muted, setMuted] = useState(true);
-  useEffect(() => {
-    const element = motion.current;
-    if (!element) return;
-    const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
-    function sync() {
-      if (preference.matches) element?.pause();
-      else void element?.play().catch(() => {});
-    }
-    sync();
-    preference.addEventListener("change", sync);
-    return () => preference.removeEventListener("change", sync);
-  }, [video]);
-  function toggleAudio() {
-    const element = motion.current;
-    if (!element) return;
-    element.muted = !element.muted;
-    setMuted(element.muted);
-    if (element.paused) void element.play().catch(() => {
-      element.muted = true;
-      setMuted(true);
-    });
-  }
-
+function Backdrop({ video, poster, dailymotionPlayerId }: { video: string; poster: string; dailymotionPlayerId?: string }) {
   return <>
-    <div className="bio-backdrop" aria-hidden="true">
-    {poster && <Image src={poster} alt="" fill sizes="100vw" loading="eager" />}
-    {video && <video ref={motion} src={sitePath(video)} poster={sitePath(poster || undefined)} autoPlay muted={muted} playsInline loop preload="auto"
-      onVolumeChange={() => { if (motion.current) setMuted(motion.current.muted); }} />}
-    </div>
-    {video && <button type="button" className="bio-audio" onClick={toggleAudio}
-      aria-label={muted ? "Ligar som do vídeo" : "Desligar som do vídeo"} aria-pressed={!muted}>
-      {muted ? <VolumeX size={19} aria-hidden="true" /> : <Volume2 size={19} aria-hidden="true" />}
-    </button>}
+    <div className="bio-backdrop" aria-hidden="true">{poster && <Image src={poster} alt="" fill sizes="100vw" loading="eager" />}</div>
+    {video && <VideoPlayer src={video} poster={poster} dailymotionPlayerId={dailymotionPlayerId} background title="Vídeo de fundo" />}
   </>;
 }
 
@@ -115,17 +83,17 @@ function SetTitle({ title }: { title: string }) {
   </span>;
 }
 
-function Release({ release }: { release: BioRelease }) {
+function Release({ release, dailymotionPlayerId }: { release: BioRelease; dailymotionPlayerId?: string }) {
   const title = release.showTitle && release.title;
-  const caption = release.caption === "Novo DJset" ? "novo set" : release.caption;
-  const announcement = [release.badge, caption].filter(Boolean).join(" / ").toLocaleLowerCase("pt-BR");
+  const caption = release.caption;
+  const announcement = [release.badge, caption].filter(Boolean).join(" / ");
   const titleText = <SetTitle title={release.title} />;
   const art = release.image && <Image src={release.image} alt={release.alt} width={960} height={960} sizes="(max-width: 600px) 120px, 220px" />;
   return <article className="bio-release">
     {announcement && <div className="bio-release-caption bio-ink">{release.href
       ? <a href={release.href} {...external}>{announcement}</a> : announcement}</div>}
     {title && <h2 className="bio-ink">{release.href ? <a href={release.href} {...external} aria-label={release.title}>{titleText}</a> : titleText}</h2>}
-    {release.video ? <video className="bio-release-video" src={sitePath(release.video)} poster={sitePath(release.image || undefined)} controls playsInline preload="metadata" />
+    {release.video ? <div className="bio-release-video"><VideoPlayer src={release.video} poster={release.image} dailymotionPlayerId={dailymotionPlayerId} title={release.title} /></div>
       : release.href && art ? <a className="bio-cover" href={release.href} {...external} aria-label={release.linkText || release.caption || release.alt}>{art}</a>
       : art && <div className="bio-cover">{art}</div>}
   </article>;
@@ -216,7 +184,7 @@ export default function Bio() {
   }, []);
   return <main className="bio" data-kit-open={kitOpen}>
     <InkTexture />
-    <Backdrop video={data.backgroundVideo} poster={data.backgroundPoster} />
+    <Backdrop video={data.backgroundVideo} poster={data.backgroundPoster} dailymotionPlayerId={data.dailymotionPlayerId} />
     <h1 className="sr-only">{data.name}</h1>
     <nav className="bio-socials" aria-label="Redes sociais" inert={kitOpen}>
       {data.socials.map(({ label, url }, index) => {
@@ -237,21 +205,19 @@ export default function Bio() {
         <ContactLinks email={data.email} whatsapp={data.whatsapp} whatsappLabel={data.whatsappLabel} />
       </section>
       {data.releases.length > 0 && <section className="bio-releases" aria-label="Lançamentos">
-        {data.releases.map((release) => <Release key={release.id} release={release} />)}
+        {data.releases.map((release) => <Release key={release.id} release={release} dailymotionPlayerId={data.dailymotionPlayerId} />)}
       </section>}
     </div>
-    <MediaKit panelRef={kitPanel} open={kitOpen} close={closeKit} kit={data.mediaKit ?? defaultMediaKit} name={data.name} email={data.email} whatsapp={data.whatsapp} whatsappLabel={data.whatsappLabel} />
+    <MediaKit panelRef={kitPanel} open={kitOpen} close={closeKit} kit={data.mediaKit ?? defaultMediaKit} name={data.name} email={data.email} whatsapp={data.whatsapp} whatsappLabel={data.whatsappLabel} dailymotionPlayerId={data.dailymotionPlayerId} />
   </main>;
 }
 
-function MediaKit({ panelRef, open, close, kit, name, email, whatsapp, whatsappLabel }: {
+function MediaKit({ panelRef, open, close, kit, name, email, whatsapp, whatsappLabel, dailymotionPlayerId }: {
   panelRef: React.RefObject<HTMLElement | null>; open: boolean; close(): void; kit: BioMediaKit; name: string; email: string;
-  whatsapp?: string; whatsappLabel?: string;
+  whatsapp?: string; whatsappLabel?: string; dailymotionPlayerId?: string;
 }) {
   const [selectedVenue, setSelectedVenue] = useState<string | null>(null);
-  const previewVideo = useRef<HTMLVideoElement>(null);
   const floating = useRef<HTMLDivElement>(null);
-  useEffect(() => { if (!open) previewVideo.current?.pause(); }, [open]);
   useEffect(() => {
     const panel = panelRef.current;
     const art = floating.current;
@@ -283,17 +249,17 @@ function MediaKit({ panelRef, open, close, kit, name, email, whatsapp, whatsappL
   return <><section ref={panelRef} id="bio-media-panel" className="bio-kit-panel" aria-label="Media kit" inert={!open} aria-hidden={!open}>
     <header className="bio-kit-header">
       <button type="button" className="bio-kit-back bio-ink" onClick={close} aria-label="Voltar para a Bio"><ArrowLeft strokeWidth={2.5} /><span>voltar</span></button>
-      <span className="bio-ink">media kit / {name.toLowerCase()}</span>
+      <span className="bio-ink">media kit / {name}</span>
     </header>
-    <div ref={floating} className="bio-kit-floating" data-open={open} inert={!open} aria-hidden={!open}><div className="bio-kit-float-art">
+    <div ref={floating} className="bio-kit-floating" data-open={open} inert={!open} aria-hidden={!open}><div className="bio-kit-float-art"><div className="bio-kit-video-motion">
       <div className="bio-kit-video" aria-label={kit.video ? "Vídeo de apresentação" : "Espaço reservado para vídeo de apresentação"}>
-        {kit.video ? <video ref={previewVideo} src={sitePath(kit.video)} poster={sitePath(kit.videoPoster || undefined)} controls playsInline preload="metadata" />
+        {kit.video ? <VideoPlayer src={kit.video} poster={kit.videoPoster} active={open} dailymotionPlayerId={dailymotionPlayerId} title="Vídeo de apresentação" />
           : <><Image src={kit.videoPoster || defaultMediaKit.videoPoster} alt="" fill sizes="(max-width: 700px) 44vw, 32vw" /><span className="bio-ink">live experience<br /><small>vídeo em breve</small></span></>}
       </div>
       <Image className="bio-floating-frame" src="/sites/bio/press/ink-frame.png" alt="" fill sizes="(max-width: 700px) 44vw, 32vw" loading="eager" />
-    </div></div>
+    </div></div></div>
     <div className="bio-kit-body">
-      <section className="bio-kit-about"><span className="bio-kit-index bio-ink">01 / sobre</span><h2 className="bio-ink">{name.toLowerCase()}</h2>{kit.introduction.split(/\n\s*\n/).map((paragraph, index) => <p key={index}>{paragraph}</p>)}</section>
+      <section className="bio-kit-about"><span className="bio-kit-index bio-ink">01 / sobre</span><h2 className="bio-ink">{name}</h2>{kit.introduction.split(/\n\s*\n/).map((paragraph, index) => <p key={index}>{paragraph}</p>)}</section>
       <div className="bio-kit-mosaic" aria-label="Mosaico de fotografias">{kit.photos.map((photo, index) => <KitPhoto key={photo.src + index} photo={photo} index={index} />)}</div>
       <section className="bio-kit-formats"><h2 className="bio-ink">na pista & no palco</h2><ul>{(kit.formats ?? defaultMediaKit.formats)?.map((format, index) => <li key={index}>{format}</li>)}</ul></section>
       <section className="bio-kit-highlights"><h2 className="bio-ink">trajetória em destaque</h2>{(kit.highlights ?? defaultMediaKit.highlights)?.map((highlight, index) => <article key={index}><h3>{highlight.title}</h3><p>{highlight.description}</p></article>)}</section>
