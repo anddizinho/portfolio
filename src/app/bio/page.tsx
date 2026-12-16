@@ -201,7 +201,7 @@ export default function Bio() {
         {data.mother && <p className="bio-ink">{data.motherUrl
           ? <a href={data.motherUrl} {...external}>{data.mother}</a> : data.mother}</p>}
         {data.location && <p className="bio-ink">{data.location}</p>}
-        {data.tagline && <p className="bio-ink">{data.tagline}</p>}
+        {data.tagline && <p className="bio-tagline bio-ink">{data.tagline}</p>}
         <ContactLinks email={data.email} whatsapp={data.whatsapp} whatsappLabel={data.whatsappLabel} />
       </section>
       {data.releases.length > 0 && <section className="bio-releases" aria-label="Lançamentos">
