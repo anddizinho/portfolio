@@ -5,7 +5,7 @@ const phoneLens = `
   varying vec2 vUv;
   uniform sampler2D image,depth;
   uniform vec2 range,pixel,pointer;
-  uniform float time,flare,strength,focus;
+  uniform float time,water,flare,strength,focus;
 
   // Short FXAA search in the existing pass. Skip directional taps on flat areas.
   float lumaAt(vec2 uv){
@@ -31,7 +31,9 @@ const phoneLens = `
     vec2 p=(vUv-pointer)*aspect;
     float reach=min(aspect.x,1.);
     float touch=strength*max(0.,1.-dot(p,p)*44./(reach*reach));
-    vec2 uv=vUv-.18*p*touch*touch/aspect;
+    // Small swells share the touch lookup, with no additional texture reads.
+    vec2 swell=sin(vUv.yx*vec2(13.,9.)+vUv*4.+vec2(time*.84,-time*.61));
+    vec2 uv=vUv+(.00155*water*swell-.18*p*touch*touch)/aspect;
     float z=texture2D(depth,uv).r;
     float d=range.x*range.y/(range.y-z*(range.y-range.x));
     vec3 color=fxaa(uv);

@@ -65,7 +65,7 @@ export function mountStage(
     else footage.pause();
   }
   const map = flareMap();
-  const particles = dust(mobile ? 2800 : 18200);
+  const particles = dust(mobile ? 4800 : 18200);
   const key = new THREE.DirectionalLight(0xc5cfff, 1.35);
   key.position.set(-3, 6, 3);
   const lamp = new THREE.PointLight(0x146cff, 60, 12);
@@ -117,7 +117,7 @@ export function mountStage(
     chip.updateMatrix();
     chips.setMatrixAt(i,chip.matrix);
   }
-  opening.add(chips);
+  if(!mobile)opening.add(chips);
   const star = new THREE.Group();
   const hot = flare(map, 0x065bff, 7.5, 7.5, .85);
   const core = flare(map, 0xeeffff, 1.13, 1.13, 1);
@@ -376,15 +376,15 @@ export function mountStage(
     lamp.intensity = 37 + Math.sin(time*2.2)*3 + flash*33;
     particles.material.uniforms.time.value = time;
     particles.material.uniforms.green.value = green;
-    particles.material.uniforms.motion.value = motion + dash*.35;
-    particles.material.uniforms.fade.value = (1-.46*dash)*(1+.53*gallery+.58*(1-smoothstep(position,.8,1.14)));
+    particles.material.uniforms.motion.value = motion*(mobile?.48:1) + dash*.35;
+    particles.material.uniforms.fade.value = (mobile?1.55:1)*(1-.46*dash)*(1+.53*gallery+.58*(1-smoothstep(position,.8,1.14)));
     chips.rotation.z = -time*.041;
     opening.visible = position < (mobile?1.43:1.65);
     if(mobile){
       // Avoid full-screen layers when the lens crosses the X.
       star.visible=z>-7.83;
       const near=smoothstep(-z,5.5,7.82);
-      hot.scale.setScalar(7.5-6.3*near);
+      hot.scale.setScalar(8.6-7.4*near);
       core.material.opacity=1-near;
       refraction.material.opacity=.63*(1-near);
     }
@@ -419,7 +419,7 @@ export function mountStage(
       ray.uniforms.drift.value.copy(drift);
       ray.uniforms.clock.value=time+travelTime;
       ray.uniforms.scroll.value=motion;
-      ray.uniforms.strength.value=ray.uniforms.travel.value>10?1.08+dash*1.45:1;
+      ray.uniforms.strength.value=(mobile?1.32:1)*(ray.uniforms.travel.value>10?1.08+dash*1.45:1);
       ray.uniforms.flight.value=dash;
     }
     star.rotation.z = -opening.rotation.z;
@@ -567,7 +567,7 @@ export function mountStage(
       : quality * Math.min(1.45, window.devicePixelRatio, Math.sqrt(1750000 / (width*height)));
     renderer.setPixelRatio(density);
     renderer.setSize(width,height,false);
-    particles.material.uniforms.height.value = canvas.height;
+    particles.material.uniforms.height.value = canvas.height*(mobile?1.22:1);
     lensFX.resize();
     schedule();
   }

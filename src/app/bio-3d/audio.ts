@@ -21,11 +21,7 @@ export function soundtrack() {
     }
   }
   reverb.buffer = impulse;
-  const track = new Audio();
-  track.loop = true;
-  track.preload = "none";
-  track.src = sitePath("/sites/bio/funk-x-tech-remaster.mp3");
-  ctx.createMediaElementSource(track).connect(filter);
+  const track = ambientSet(ctx,filter);
   filter.connect(dry).connect(master);
   filter.connect(reverb).connect(wet).connect(master);
   dry.gain.value = .48;
@@ -140,7 +136,6 @@ export function soundtrack() {
       await Promise.all([ctx.resume(),track.play()]);
     } else {
       timer = window.setTimeout(() => {
-        track.pause();
         void ctx.suspend();
       }, 160);
     }
@@ -177,12 +172,91 @@ export function soundtrack() {
       enabled = false;
       heartbeat.stop();
       wind.stop();
-      track.pause();
-      track.removeAttribute("src");
-      track.load();
+      track.dispose();
       clearTimeout(timer);
       document.removeEventListener("visibilitychange", visibility);
       void ctx.close();
+    },
+  };
+}
+
+
+// This master is MPEG-1 Layer III, 128 kbps at 44.1 kHz. After ID3 and
+// Info, every 49 frames occupy exactly 20480 bytes. Decode just two
+// windows ahead instead of holding 23 minutes of stereo PCM in memory.
+function ambientSet(ctx:AudioContext,output:AudioNode) {
+  const url=sitePath("/sites/bio/funk-x-tech-remaster.mp3");
+  const session=(navigator as Navigator & {audioSession?:{type:string}}).audioSession;
+  const original=session?.type;
+  if(session && original==="auto")session.type="ambient";
+  const abort=new AbortController();
+  const header=462, block=20480, frames=53716, perWindow=490;
+  const seconds=1152/44100;
+  let full:ArrayBuffer|undefined;
+  let nextTime=0;
+  let initial:Promise<void>|undefined;
+  let retry:number|undefined;
+  let pending=0;
+  let cursor=perWindow;
+  async function schedule(first:number){
+    // Include previous frames for the MP3 bit reservoir and a short crossfade.
+    const pre=first?49:0;
+    const count=Math.min(perWindow,frames-first);
+    const from=header+(first-pre)/49*block;
+    const end=first+count===frames?22451557:header+(first+count)/49*block;
+    let bytes:ArrayBuffer;
+    if(full)bytes=full.slice(from,end);
+    else{
+      const res=await fetch(url,{headers:{Range:"bytes="+from+"-"+(end-1)},signal:abort.signal});
+      if(!res.ok)throw new Error("Trilha indisponível");
+      bytes=await res.arrayBuffer();
+      if(res.status===200){
+        full=bytes;
+        bytes=full.slice(from,end);
+      }
+    }
+    const buffer=await ctx.decodeAudioData(bytes);
+    if(abort.signal.aborted)return;
+    const node=ctx.createBufferSource(), level=ctx.createGain();
+    node.buffer=buffer;
+    node.connect(level).connect(output);
+    const overlap=pre?.018:0;
+    const start=Math.max(ctx.currentTime+.01,nextTime-overlap);
+    const offset=pre*seconds-overlap;
+    const duration=Math.min(buffer.duration-offset,count*seconds+overlap);
+    nextTime=start+duration;
+    level.gain.setValueAtTime(0,start);
+    level.gain.linearRampToValueAtTime(1,start+(overlap||.005));
+    level.gain.setValueAtTime(1,nextTime-.018);
+    level.gain.linearRampToValueAtTime(0,nextTime);
+    node.start(start,offset,duration);
+    node.onended=()=>{
+      node.disconnect();
+      level.disconnect();
+      if(!abort.signal.aborted)refill();
+    };
+  }
+  // Keep requests in order even if the next window stalls past the current one.
+  function refill(){
+    if(++pending===1)loadNext();
+  }
+  function loadNext(){
+    void schedule(cursor).then(()=>{
+      cursor=cursor+perWindow>=frames?0:cursor+perWindow;
+      if(--pending && !abort.signal.aborted)loadNext();
+    }).catch(()=>{
+      if(!abort.signal.aborted)retry=window.setTimeout(loadNext,1800);
+    });
+  }
+  return {
+    play(){
+      initial??=schedule(0).then(()=>{if(!abort.signal.aborted)refill();});
+      return initial;
+    },
+    dispose(){
+      abort.abort();
+      clearTimeout(retry);
+      if(session && original==="auto" && session.type==="ambient")session.type=original;
     },
   };
 }
