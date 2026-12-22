@@ -73,16 +73,20 @@ export function soundtrack() {
   let lastDepth = -1;
   function mix(position: number) {
     // Keep the same playhead under the water and above it.
-    const depths = [1,.61,.78,.27,0,.015,1,0];
-    const step = Math.min(6,Math.floor(position));
-    const x = Math.max(0,Math.min(1,step===5 ? (position-5.82)*5.9 : step===6 ? (position-6.21)*1.65 : (position-step)*1.28));
+    const reveal=(from:number,to:number)=>{
+      const t=Math.max(0,Math.min(1,(position-from)/(to-from)));
+      return t*t*(3-2*t);
+    };
+    const set=reveal(3.59,3.83);
+    const egg=reveal(5.68,5.97);
+    const flight=reveal(6.24,6.55);
     const proximity=Math.max(0,Math.min(1,(position-5.84)/.14,(6.32-position)/.11));
     if(Math.abs(proximity-lastShell)>.001 || (position>6 && position<6.32 && position!==previous)){
       lastShell=proximity;
       shell.gain.setTargetAtTime(proximity,ctx.currentTime,.057);
       heartbeat.playbackRate.setTargetAtTime(1+Math.min(.75,Math.max(0,position-6)*3),ctx.currentTime,.12);
     }
-    const depth = depths[step]+(depths[step+1]-depths[step])*x*x*(3-2*x);
+    const depth = 1-set+egg-flight;
     if (Math.abs(lastDepth-depth) < .001) return;
     lastDepth = depth;
     const now = ctx.currentTime;

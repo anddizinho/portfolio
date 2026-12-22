@@ -18,7 +18,7 @@ export function lens(renderer: THREE.WebGLRenderer, camera: THREE.PerspectiveCam
   };
   const material = new THREE.ShaderMaterial({
     uniforms, depthWrite: false, depthTest: false,
-    defines: { SAMPLES: mobile ? 6 : 10 },
+    defines: { SAMPLES: mobile ? 3 : 10, COMPACT: mobile?1:0 },
     vertexShader: `
       varying vec2 vUv;
       void main() {
@@ -36,7 +36,12 @@ export function lens(renderer: THREE.WebGLRenderer, camera: THREE.PerspectiveCam
         vec2 aspect = vec2(pixel.y/pixel.x,1.);
         vec2 p = (vUv-pointer)*aspect;
         float radius = length(p);
-        float field = strength*exp(-radius*radius*35.);
+        #if COMPACT
+          float reach=min(aspect.x,1.);
+          float field=.48*strength*exp(-radius*radius*83./(reach*reach));
+        #else
+          float field=strength*exp(-radius*radius*35.);
+        #endif
         float ring = sin(radius*52.-time*4.6)*exp(-radius*4.);
         vec2 displacement = field*(p*(.43+ring*.45)+flow*.044)/aspect;
         // Broad swells and shorter ripples keep refracting the scene at rest.
@@ -68,7 +73,11 @@ export function lens(renderer: THREE.WebGLRenderer, camera: THREE.PerspectiveCam
           vec2 delta=dir*pixel*sqrt(t)*(.64+blur);
           vec3 tap = texture2D(image,uv+delta-radial*t*speed*.085).rgb;
           color += tap;
-          vec3 light=texture2D(image,uv+dir*pixel*(2.+18.*t*t)).rgb;
+          #if COMPACT
+            vec3 light=tap;
+          #else
+            vec3 light=texture2D(image,uv+dir*pixel*(2.+18.*t*t)).rgb;
+          #endif
           glow+=max(light-.48,vec3(0.));
         }
         color=(color+glow*.64)/float(SAMPLES+1);

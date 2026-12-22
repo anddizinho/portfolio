@@ -54,9 +54,9 @@ export function mountStage(
   const footage=document.createElement("video");
   footage.muted=footage.loop=footage.playsInline=true;
   footage.preload="none";
-  footage.src=sitePath("/sites/bio/ceu-dj.mp4?v=ida-volta");
+  footage.src=sitePath(mobile?"/sites/bio/ceu-dj-mobile.mp4":"/sites/bio/ceu-dj.mp4?v=ida-volta");
   const skyStream=new THREE.VideoTexture(footage);
-  const sky=space(skyStream);
+  const sky=space(skyStream,mobile);
   let rolling=false;
   function playSky(on:boolean){
     if(rolling===on)return;
@@ -65,7 +65,7 @@ export function mountStage(
     else footage.pause();
   }
   const map = flareMap();
-  const particles = dust(mobile ? 12500 : 18200);
+  const particles = dust(mobile ? 4800 : 18200);
   const key = new THREE.DirectionalLight(0xc5cfff, 1.35);
   key.position.set(-3, 6, 3);
   const lamp = new THREE.PointLight(0x146cff, 60, 12);
@@ -74,8 +74,8 @@ export function mountStage(
   const opening = new THREE.Group();
   opening.position.z = -8;
   scene.add(opening);
-  const rockMaterial = basalt();
-  const stones = Array.from({ length: 6 }, (_, i) => meteor(i * 13));
+  const rockMaterial = basalt(mobile);
+  const stones = Array.from({ length: 6 }, (_, i) => meteor(i * 13,mobile?5:12));
   const glyphs=Array.from({length:8},(_,i)=>inscription(i));
   const runes=Array.from({length:16},(_,i)=>{
     const item=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({
@@ -99,7 +99,7 @@ export function mountStage(
     return {mesh,anchor};
   });
   const origins = runes.map(rock=>rock.position.clone());
-  const chips = new THREE.InstancedMesh(meteor(27,2),rockMaterial,mobile ? 320 : 740);
+  const chips = new THREE.InstancedMesh(meteor(27,mobile?0:2),rockMaterial,mobile ? 145 : 740);
   const chip = new THREE.Object3D();
   for (let i=0;i<chips.count;i++) {
     const angle=i*2.4, r=1.4+Math.random()**1.6*6;
@@ -117,8 +117,8 @@ export function mountStage(
   const cross=new THREE.Group();
   cross.rotation.z=Math.PI/4;
   star.add(cross);
-  cross.add(beam([[-4.6, 0, 0], [0, 0, 0], [4.6, 0, 0]], .016,false,true));
-  const diagonal=beam([[-4.6,0,0],[0,0,0],[4.6,0,0]],.016,false,true);
+  cross.add(beam([[-4.6, 0, 0], [0, 0, 0], [4.6, 0, 0]], .016,false,true,mobile));
+  const diagonal=beam([[-4.6,0,0],[0,0,0],[4.6,0,0]],.016,false,true,mobile);
   diagonal.rotation.z=Math.PI/2;
   cross.add(diagonal);
   const strands = filaments();
@@ -133,7 +133,7 @@ export function mountStage(
     [-3,1.8,-49], [-3.3,2.5,-53], [3.5,-1,-56], [2,1.5,-59], [-3.4,1,-62],
     [-3,-1.3,-65], [3.6,.45,-69], [3,2.6,-72], [-2,2.4,-74], [-2,-1.5,-77],
     [1.4,-1,-80], [1,2.8,-84], [-1.7,.2,-89], [.8,-.83,-92], [.56,-.34,-97], [-1.6,-1.45,-102], [.16,.48,-106], [.58,.82,-109], [-.52,1.01,-113],[-.5,.13,-118],[0,.01,-135],
-  ], .019);
+  ], .019,false,false,mobile);
   scene.add(thread);
   const path=(thread.children[0] as THREE.Mesh<THREE.TubeGeometry>).geometry.parameters.path;
   const guide=new THREE.Vector3(), drift=new THREE.Vector2();
@@ -157,7 +157,7 @@ export function mountStage(
     if(child instanceof THREE.Mesh && child.material.uniforms?.clock)rays.push(child.material);
   });
 
-  const count = mobile ? 19500 : 35000;
+  const count = mobile ? 7200 : 35000;
   const forest = meadow(false,count);
   const field = meadow(true,count);
   forest.group.position.z = -33;
@@ -167,7 +167,7 @@ export function mountStage(
   const frameStones=stoneField(scene,stones,rockMaterial,water,4);
   forest.group.position.y=-1.36;
   field.group.position.y=-.43;
-  const loader = new THREE.TextureLoader();
+  const loader = new THREE.ImageLoader();
   const relic = rosary(map);
 
   const portal = gateway(map);
@@ -176,19 +176,28 @@ export function mountStage(
   scene.add(portal);
   const tags = [new THREE.Vector3(-1.25,1.1,.24), new THREE.Vector3(1.25,-.12,.24), new THREE.Vector3(-1.25,-.91,.24)];
   const projected = new THREE.Vector3();
-  function texture(url: string) {
-    const map=loader.load(url,assetReady,undefined,assetReady);
+  const pending: {at:number; load:()=>void}[]=[];
+  function texture(url: string,at:number) {
+    const map=new THREE.Texture();
+    const load=()=>loader.load(url,image=>{
+      if(stopped)return;
+      map.image=image;
+      map.needsUpdate=true;
+      assetReady();
+    },undefined,assetReady);
+    if(mobile)pending.push({at,load});
+    else load();
     map.colorSpace=THREE.SRGBColorSpace;
     return map;
   }
-  const photos = Array.from({ length:7 },(_,i)=>texture(sitePath(`/sites/bio/press/photo-${i+1}.jpg`)));
+  const photos = Array.from({ length:7 },(_,i)=>texture(sitePath(`/sites/bio/press/photo-${i+1}.jpg`),i===4?1.6:3.06+i*.09));
   const projection = film(clipUrl,photos[4],schedule);
   const stageScreen = new THREE.Mesh(new THREE.PlaneGeometry(2.32,4.22),projection.material);
   stageScreen.position.z=-.04;
   portal.add(stageScreen);
   const clip = film(sitePath("/sites/bio/motion-tech-funk.mp4"),photos[0],schedule,1);
   const album = new THREE.Mesh(new THREE.PlaneGeometry(3.65,3.65),new THREE.MeshBasicMaterial({
-    map:texture(cover), transparent:true, side:THREE.DoubleSide, alphaTest:.02, fog:false,
+    map:texture(cover,2.45), transparent:true, side:THREE.DoubleSide, alphaTest:.02, fog:false,
   }));
   scene.add(album);
   const exhibit=exhibition(scene,map,relic.group,water,stones,rockMaterial);
@@ -220,7 +229,7 @@ export function mountStage(
   let requested=false;
   function loadArtist(){
     requested=true;
-    new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load(sitePath("/sites/bio/xandrielly.glb"), ({ scene: model, animations }) => {
+    new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load(sitePath(mobile?"/sites/bio/xandrielly-mobile.glb":"/sites/bio/xandrielly.glb"), ({ scene: model, animations }) => {
       if (stopped) return release(model);
       const bounds = new THREE.Box3().setFromObject(model);
       const scale = 3.45 / bounds.getSize(new THREE.Vector3()).y;
@@ -269,9 +278,9 @@ export function mountStage(
     const elapsed = now-previous;
     if (elapsed > 0 && elapsed < 1000 && ready && !reduced.matches) {
       frameTime = .94*frameTime + elapsed*.06;
-      if (++samples >= 50) {
+      if (++samples >= (mobile?24:50)) {
         samples = 0;
-        const next = clamp(quality + (frameTime > 40 ? -.15 : frameTime < 21 ? .075 : 0), .58, 1);
+        const next = clamp(quality + (frameTime > (mobile?30:40) ? -.15 : frameTime < (mobile?18:21) ? .075 : 0), .58, 1);
         if (Math.abs(next-quality) > .01) {
           quality = next;
           resize();
@@ -284,12 +293,19 @@ export function mountStage(
     if (!calm) time += dt;
     const speed = calm ? 1 : 1 - Math.exp(-dt * 10);
     const last = position;
-    const still = stillFrame(target);
-    // Two cascaded dampers soften individual wheel detents without intercepting native scroll.
-    const follow=1-Math.exp(-dt*(mobile?17:10));
-    pursuit=lerp(pursuit,target,follow);
-    position=calm?still:lerp(position,pursuit,follow);
-    if(!requested && (target>2.6||time>3))loadArtist();
+    // Native touch scrolling already has inertia. Only smooth discrete wheel input.
+    if(calm)position=stillFrame(target);
+    else if(mobile)position=target;
+    else {
+      const follow=1-Math.exp(-dt*10);
+      pursuit=lerp(pursuit,target,follow);
+      position=lerp(position,pursuit,follow);
+    }
+    if(mobile){
+      const next=pending.findIndex(item=>item.at<=target && target<5.96);
+      if(next>=0)pending.splice(next,1)[0].load();
+    }
+    if(!requested && (mobile?target>=3.75:target>2.6||time>3))loadArtist();
     if (Math.abs(position-target) < .0001) position = target;
     const motion = calm ? 0 : Math.min(1,Math.abs(position-last)/dt*.49);
     update(position,dt);
@@ -311,7 +327,7 @@ export function mountStage(
       .22*sway*(1-orbit)+tilt*.22-dive*1.66, z);
     camera.rotation.set(tilt*.017+.08*dive-.044*orbit,pan*.025,.14*sway*(1-orbit)+.15*Math.sin(surface*6.28),"YXZ");
     const power = water.begin(now,dt,calm);
-    const yaw=exhibit(position,time,camera);
+    const yaw=exhibit(position,time,camera,mobile);
     lensFX.uniforms.pointer.value.copy(water.point);
     lensFX.uniforms.flow.value.copy(water.flow);
     lensFX.uniforms.strength.value=power;
@@ -386,7 +402,7 @@ export function mountStage(
     const tagOpacity = smoothstep(position,2.78,2.96)*(1-smoothstep(position,3.17,3.33));
     if (position >= 2.48 && position <= 3.52) canvas.parentElement?.style.setProperty("--tags",String(tagOpacity));
     forest.wind.value = field.wind.value = time+position*2;
-    if (forest.group.visible) relic.swing(time,calm ? 0 : clamp((position-last)/dt,-1,1));
+    if (forest.group.visible && (!mobile || position<2.18)) relic.swing(time,calm ? 0 : clamp((position-last)/dt,-1,1));
 
     clip.play(!document.hidden && !calm && position>4.91 && position<5.95);
     projection.play(!document.hidden && !calm && position>2.63 && position<3.57);
@@ -495,11 +511,11 @@ export function mountStage(
       portraitLight.intensity = 0;
     }
     lensFX.uniforms.focus.value = lerp(lerp(focus,2.55,dive),lerp(3.3,chaseDepth-.7,circle),reach);
-    lensFX.uniforms.speed.value = motion*.78+dash*(.22+.32*thrust);
+    lensFX.uniforms.speed.value = motion*(mobile?.28:.78)+dash*(.22+.32*thrust);
     lensFX.uniforms.fade.value = 0;
     lensFX.uniforms.flare.value = calm ? 0 : flash*.84 + burst*.55;
     lensFX.draw(scene);
-    if (loaded >= photos.length+1 && !ready) {
+    if ((mobile || loaded >= photos.length+1) && !ready) {
       ready = true;
       progress(100);
     }
@@ -515,7 +531,7 @@ export function mountStage(
     camera.fov = THREE.MathUtils.clamp(54 / Math.min(1,camera.aspect*1.82), 54, 73);
     camera.updateProjectionMatrix();
     sky.material.uniforms.aspect.value = camera.aspect;
-    renderer.setPixelRatio(quality * Math.min(1.45, window.devicePixelRatio, Math.sqrt((mobile ? 820000 : 1750000) / (width*height))));
+    renderer.setPixelRatio(quality * Math.min(mobile?1:1.45, window.devicePixelRatio, Math.sqrt((mobile ? 315000 : 1750000) / (width*height))));
     renderer.setSize(width,height,false);
     particles.material.uniforms.height.value = canvas.height;
     lensFX.resize();
@@ -523,6 +539,7 @@ export function mountStage(
   }
 
   function move(event: PointerEvent) {
+    if(event.pointerType==="touch")return;
     pointerX = event.clientX / window.innerWidth - .5;
     pointerY = .5 - event.clientY / window.innerHeight;
   }

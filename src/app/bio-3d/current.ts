@@ -12,6 +12,7 @@ export function current(canvas: HTMLCanvasElement,camera: THREE.PerspectiveCamer
   const projected = new THREE.Vector3();
   const push = new THREE.Vector3();
   const inverse = new THREE.Quaternion();
+  let finger=false;
   let energy = 0;
   let last = -10000;
   let dt = 0;
@@ -24,9 +25,13 @@ export function current(canvas: HTMLCanvasElement,camera: THREE.PerspectiveCamer
     target.set(u,v);
     last=performance.now();
   }
-  const pointer = (e: PointerEvent) => move(e.clientX,e.clientY);
+  const pointer = (e: PointerEvent) => {
+    finger=e.pointerType==="touch";
+    if(!finger||e.type==="pointerdown")move(e.clientX,e.clientY);
+  };
   const touch = (e: TouchEvent) => {
-    if (e.touches.length) move(e.touches[0].clientX,e.touches[0].clientY);
+    finger=true;
+    if (e.touches.length===1) move(e.touches[0].clientX,e.touches[0].clientY);
   };
   window.addEventListener("pointerdown",pointer,{passive:true});
   window.addEventListener("pointermove",pointer,{passive:true});
@@ -36,8 +41,8 @@ export function current(canvas: HTMLCanvasElement,camera: THREE.PerspectiveCamer
     begin(now: number, delta: number, reduced: boolean) {
       dt=delta;
       calm=reduced;
-      const active=now-last<270;
-      energy=calm ? 0 : THREE.MathUtils.damp(energy,active ? 1 : 0,active ? 19 : 3.4,dt);
+      const active=now-last<(finger?72:270);
+      energy=calm ? 0 : THREE.MathUtils.damp(energy,active ? 1 : 0,active ? 19 : finger?13:3.4,dt);
       point.lerp(target,1-Math.exp(-dt*23));
       flow.subVectors(target,point).multiplyScalar(6).clampLength(0,1);
       camera.updateMatrixWorld();
@@ -45,6 +50,7 @@ export function current(canvas: HTMLCanvasElement,camera: THREE.PerspectiveCamer
     },
     displace(node: THREE.Object3D, radius: number, force: number) {
       if (calm) return;
+      if(finger){radius*=.68;force*=.58;}
       let spring = state.get(node);
       if (!spring) {
         spring={offset:new THREE.Vector3(),velocity:new THREE.Vector3()};

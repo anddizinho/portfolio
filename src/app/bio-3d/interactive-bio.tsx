@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDown, ArrowUpRight, AudioLines, VolumeX } from "lucide-react";
+import { ArrowDown, ArrowUpRight, Check, Copy, AudioLines, VolumeX } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { soundtrack } from "./audio";
 import { chapterAt, chapters, photoAt, photos, projectAt, stops } from "./timeline";
@@ -48,6 +48,28 @@ function TitleTexture() {
   </svg>;
 }
 
+function CopyEmail({email}:{email:string}){
+  const [status,setStatus]=useState<"idle"|"copied"|"manual">("idle");
+  const timer=useRef<number|undefined>(undefined);
+  useEffect(()=>()=>window.clearTimeout(timer.current),[]);
+  async function copy(){
+    try{
+      await navigator.clipboard.writeText(email);
+      setStatus("copied");
+      window.clearTimeout(timer.current);
+      timer.current=window.setTimeout(()=>setStatus("idle"),2300);
+    }catch{
+      setStatus("manual");
+    }
+  }
+  if(status==="manual")return <label className="xx-mail">Selecione para copiar
+    <input readOnly value={email} onFocus={e=>e.target.select()} />
+  </label>;
+  return <button type="button" className="xx-mail" onClick={copy} aria-live="polite" title="Copiar e-mail">
+    {status==="copied"?<>E-mail copiado <Check /></>:<>{email} <Copy /></>}
+  </button>;
+}
+
 export function InteractiveBio() {
   const [bio, setBio] = useState(() => currentBio(published as BioData));
   const [active, setActive] = useState(0);
@@ -93,6 +115,7 @@ export function InteractiveBio() {
       if (area !== lastArea) setArea(lastArea = area);
     }
     const anchors = Array.from(page.querySelectorAll<HTMLElement>(".xx-anchors [id]"));
+    const meter=page.querySelector<HTMLElement>(".xx-meter");
     let offsets = [0,...anchors.map(node => node.offsetTop)];
     function measure() {
       offsets = [0,...anchors.map(node => node.offsetTop)];
@@ -106,14 +129,12 @@ export function InteractiveBio() {
       const from = stops[index-2]?.at ?? 0;
       const span = offsets[index]-offsets[index-1];
       const step = from+(stops[index-1].at-from)*Math.min(1,(y-offsets[index-1])/Math.max(1,span));
-      page.style.setProperty("--progress", String(Math.min(1,y/offsets[stops.length])));
+      meter?.style.setProperty("--progress", String(Math.min(1,y/offsets[stops.length])));
       if (scene) scene.seek(step);
       else update(step, .1);
     }
     const blockZoom = (event: Event) => event.preventDefault();
-    const pinch = (event: TouchEvent) => { if (event.touches.length>1 && event.cancelable) event.preventDefault(); };
     document.addEventListener("gesturestart",blockZoom,{passive:false});
-    page.addEventListener("touchmove",pinch,{passive:false});
     const timeout = window.setTimeout(() => setLoaded(100), 12000);
     window.addEventListener("scroll", scroll, { passive: true });
     window.addEventListener("resize", measure);
@@ -134,7 +155,6 @@ export function InteractiveBio() {
     });
     return () => {
       document.removeEventListener("gesturestart",blockZoom);
-      page?.removeEventListener("touchmove",pinch);
       clearTimeout(timeout);
       cancelled = true;
       scene?.dispose();
@@ -214,7 +234,7 @@ export function InteractiveBio() {
         </h1>
         {active === 6 ? <>
           <p>{copy[active][1]}</p>
-          {bio.email && <a className="xx-mail" href={`mailto:${bio.email}`}>{bio.email} <ArrowUpRight /></a>}
+          {bio.email && <CopyEmail email={bio.email} />}
           <div className="xx-socials">{bio.socials.filter(({ url }) => url && url !== bio.whatsapp).map(({ label, url }) =>
             <a key={label} href={url} {...external}>{label} <ArrowUpRight /></a>)}</div>
         </> : <p>{copy[active][1]}</p>}

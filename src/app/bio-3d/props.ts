@@ -4,18 +4,19 @@ import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeom
 import { ImprovedNoise } from "three/examples/jsm/math/ImprovedNoise.js";
 import { flare } from "./world";
 
-export function basalt() {
-  const data = new Uint8Array(256 * 256);
+export function basalt(mobile=false) {
+  const resolution=mobile?96:256;
+  const data = new Uint8Array(resolution * resolution);
   const noise = new ImprovedNoise();
   for (let i = 0; i < data.length; i++) {
-    const x = (i % 256) / 256, y = Math.floor(i / 256) / 256;
+    const x = (i % resolution) / resolution, y = Math.floor(i / resolution) / resolution;
     let height = .4;
     for (let k = 4; k <= 128; k *= 2) {
       height += Math.abs(noise.noise(k*x,k*y,7)) / Math.sqrt(k);
     }
     data[i] = Math.min(255, 236*height);
   }
-  const bumpMap = new THREE.DataTexture(data,256,256,THREE.RedFormat);
+  const bumpMap = new THREE.DataTexture(data,resolution,resolution,THREE.RedFormat);
   bumpMap.wrapS = bumpMap.wrapT = THREE.RepeatWrapping;
   bumpMap.repeat.set(3,2);
   bumpMap.generateMipmaps = true;

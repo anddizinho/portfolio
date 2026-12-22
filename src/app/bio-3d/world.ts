@@ -1,9 +1,10 @@
 import * as THREE from "three";
 import { ImprovedNoise } from "three/examples/jsm/math/ImprovedNoise.js";
 
-export function space(footage:THREE.VideoTexture) {
+export function space(footage:THREE.VideoTexture,mobile=false) {
   const sky = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
     depthTest: false, depthWrite: false,
+    defines: { OCTAVES:mobile?3:5 },
     uniforms: { footage:{value:footage}, veil:{value:0}, time: { value: 0 }, green: { value: 0 }, aspect: { value: 1 }, light: { value: 0 }, fire: { value: 0 }, dusk: { value: 0 } },
     vertexShader: `
       varying vec2 vUv;
@@ -39,7 +40,7 @@ export function space(footage:THREE.VideoTexture) {
       }
       float clouds(vec2 p) {
         float n=0., weight=.52;
-        for(int i=0;i<5;i++){
+        for(int i=0;i<OCTAVES;i++){
           n+=weight*noise(p);
           p=mat2(1.67,1.2,-1.2,1.67)*p+16.;
           weight*=.49;
@@ -109,7 +110,7 @@ export function flare(map: THREE.Texture, color: number, width: number, height: 
   return sprite;
 }
 
-export function beam(points: number[][], radius = .013, loop = false, taper = false) {
+export function beam(points: number[][], radius = .013, loop = false, taper = false, mobile=false) {
   const group = new THREE.Group();
   const curve = new THREE.CatmullRomCurve3(points.map(([x, y, z]) => new THREE.Vector3(x, y, z)), loop);
   for (const [scale, opacity, color] of [[1,1,0xd1fbff],[2,.92,0x63dcff],[4,.49,0x147bff],[8,.18,0x0a56ff],[19,.11,0x173fff],[36,.045,0x173fff]]) {
@@ -146,7 +147,7 @@ export function beam(points: number[][], radius = .013, loop = false, taper = fa
         }
       `,
     });
-    const tube=new THREE.TubeGeometry(curve,taper ? 128 : points.length*16,radius*scale,12,loop);
+    const tube=new THREE.TubeGeometry(curve,taper ? (mobile?48:128) : points.length*(mobile?7:16),radius*scale,mobile?6:12,loop);
     if (taper) {
       const vertices=tube.attributes.position;
       for (let i=0;i<vertices.count;i++) {
@@ -324,7 +325,7 @@ export function dust(count: number) {
 // A segmented ribbon bends from a fixed root. Variation is per blade, gusts move across the whole slope.
 export function meadow(fire: boolean, count: number) {
   const blades = new THREE.InstancedBufferGeometry();
-  const stalk = new THREE.PlaneGeometry(1,1,1,5);
+  const stalk = new THREE.PlaneGeometry(1,1,1,count<10000?3:5);
   blades.index = stalk.index;
   blades.setAttribute("position", stalk.attributes.position);
   const roots = new Float32Array(count * 4);

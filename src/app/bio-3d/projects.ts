@@ -132,7 +132,7 @@ export function exhibition(scene:THREE.Scene,glow:THREE.Texture,rosary:THREE.Gro
   const pieces=[rosary,eye(glow),voice(glow),crown(glow)];
   scene.add(...pieces);
   const debris=pieces.map((_,i)=>stoneField(scene,stones,material,water,i));
-  return (p:number,time:number,camera:THREE.PerspectiveCamera)=>{
+  return (p:number,time:number,camera:THREE.PerspectiveCamera,mobile:boolean)=>{
     const narrow=camera.aspect<.9, compact=narrow&&camera.aspect>.52;
     const sweep=smoothstep(p,1.38,1.89)-1+smoothstep(p,2.012,2.148)
       +smoothstep(p,2.17,2.31)+smoothstep(p,2.33,2.47)+smoothstep(p,2.5,2.71);
@@ -141,6 +141,15 @@ export function exhibition(scene:THREE.Scene,glow:THREE.Texture,rosary:THREE.Gro
     // the frustum so distant stations never wrap back into the shot.
     pieces.forEach((obj,i)=>{
       const off=i-sweep;
+      // Skip culling and interaction work for stations well outside the view.
+      if(mobile){
+        const active=p>1.31 && p<2.89 && Math.abs(off)<1.65;
+        obj.visible=active;
+        if(!active){
+          debris[i](obj.position,time,narrow,false);
+          return;
+        }
+      }
       const angle=THREE.MathUtils.clamp(off,-1,1)*Math.PI/2;
       const z=-26-4.5*(1-Math.cos(angle));
       const depth=Math.max(8,camera.position.z-z);
