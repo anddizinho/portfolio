@@ -2,6 +2,7 @@
 
 import { ArrowDown, ArrowUpRight, Check, Copy, AudioLines, VolumeX } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { swipe } from "./swipe";
 import { soundtrack } from "./audio";
 import { chapterAt, chapters, photoAt, photos, projectAt, stops } from "./timeline";
 import { currentBio, defaultMediaKit, type BioData } from "../bio-data";
@@ -133,6 +134,7 @@ export function InteractiveBio() {
       if (scene) scene.seek(step);
       else update(step, .1);
     }
+    const disposeSwipe=swipe(page,()=>offsets);
     const blockZoom = (event: Event) => event.preventDefault();
     document.addEventListener("gesturestart",blockZoom,{passive:false});
     const timeout = window.setTimeout(() => setLoaded(100), 12000);
@@ -154,6 +156,7 @@ export function InteractiveBio() {
       scroll();
     });
     return () => {
+      disposeSwipe?.();
       document.removeEventListener("gesturestart",blockZoom);
       clearTimeout(timeout);
       cancelled = true;

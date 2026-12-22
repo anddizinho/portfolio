@@ -1,6 +1,37 @@
 import * as THREE from "three";
 
 // Keep scene lighting linear until the last pass. Use the camera's real depth to soften close objects.
+const phoneLens = `
+  varying vec2 vUv;
+  uniform sampler2D image,depth;
+  uniform vec2 range,pixel,pointer;
+  uniform float time,water,flare,strength,focus;
+  void main(){
+    vec2 aspect=vec2(pixel.y/pixel.x,1.);
+    vec2 p=(vUv-pointer)*aspect;
+    float reach=min(aspect.x,1.);
+    float touch=strength*max(0.,1.-dot(p,p)*44./(reach*reach));
+    vec2 wave=sin(vUv.yx*vec2(12.,8.)+vec2(time,-time*.72)+vUv*4.);
+    vec2 uv=vUv+(.005*water*wave-.18*p*touch*touch)/aspect;
+    float z=texture2D(depth,uv).r;
+    float d=range.x*range.y/(range.y-z*(range.y-range.x));
+    vec3 color=texture2D(image,uv).rgb;
+    float haze=smoothstep(10.,25.,d)*(1.-step(.99999,z));
+    if(haze>.1 || d<focus*.64 || touch>.01){
+      vec2 delta=pixel*(haze*2.2+touch*2.+max(0.,1.-d/focus)*4.);
+      color.r=texture2D(image,uv+delta).r;
+      color.b=texture2D(image,uv-delta).b;
+    }
+    color=mix(color,vec3(.005,.021,.067),haze*.72);
+    vec2 v=uv-.5;
+    float r=dot(v,v);
+    color+=flare*vec3(.38,.78,1.46)/(1.+r*10.);
+    gl_FragColor=vec4(color*(1.-r*.94),1.);
+    #include <colorspace_fragment>
+    float grain=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))+floor(time*17.)*.0162));
+    gl_FragColor.rgb+=(grain-.5)*.068;
+  }`;
+
 export function lens(renderer: THREE.WebGLRenderer, camera: THREE.PerspectiveCamera, mobile: boolean) {
   const target = new THREE.WebGLRenderTarget(1, 1, {
     depthTexture: new THREE.DepthTexture(1, 1),
@@ -18,7 +49,7 @@ export function lens(renderer: THREE.WebGLRenderer, camera: THREE.PerspectiveCam
   };
   const material = new THREE.ShaderMaterial({
     uniforms, depthWrite: false, depthTest: false,
-    defines: { SAMPLES: mobile ? 3 : 10, COMPACT: mobile?1:0 },
+    defines: { SAMPLES: 10 },
     vertexShader: `
       varying vec2 vUv;
       void main() {
@@ -26,7 +57,7 @@ export function lens(renderer: THREE.WebGLRenderer, camera: THREE.PerspectiveCam
         gl_Position=vec4(position.xy,0.,1.);
       }
     `,
-    fragmentShader: `
+    fragmentShader: mobile ? phoneLens : `
       varying vec2 vUv;
       uniform sampler2D image, depth;
       uniform vec2 range, pixel, pointer, flow;
@@ -36,12 +67,8 @@ export function lens(renderer: THREE.WebGLRenderer, camera: THREE.PerspectiveCam
         vec2 aspect = vec2(pixel.y/pixel.x,1.);
         vec2 p = (vUv-pointer)*aspect;
         float radius = length(p);
-        #if COMPACT
-          float reach=min(aspect.x,1.);
-          float field=.48*strength*exp(-radius*radius*83./(reach*reach));
-        #else
+
           float field=strength*exp(-radius*radius*35.);
-        #endif
         float ring = sin(radius*52.-time*4.6)*exp(-radius*4.);
         vec2 displacement = field*(p*(.43+ring*.45)+flow*.044)/aspect;
         // Broad swells and shorter ripples keep refracting the scene at rest.
@@ -73,11 +100,8 @@ export function lens(renderer: THREE.WebGLRenderer, camera: THREE.PerspectiveCam
           vec2 delta=dir*pixel*sqrt(t)*(.64+blur);
           vec3 tap = texture2D(image,uv+delta-radial*t*speed*.085).rgb;
           color += tap;
-          #if COMPACT
-            vec3 light=tap;
-          #else
+
             vec3 light=texture2D(image,uv+dir*pixel*(2.+18.*t*t)).rgb;
-          #endif
           glow+=max(light-.48,vec3(0.));
         }
         color=(color+glow*.64)/float(SAMPLES+1);

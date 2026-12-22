@@ -3,7 +3,7 @@ import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.j
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { sitePath } from "../site-path";
 import { gallery as galleryMotion } from "./gallery";
-import { exhibition, stoneField } from "./projects";
+import { batchMetal, exhibition, stoneField } from "./projects";
 import { inscription } from "./sigils";
 import { planets, lightTunnel } from "./flight";
 import { photos as order, stillFrame } from "./timeline";
@@ -65,7 +65,7 @@ export function mountStage(
     else footage.pause();
   }
   const map = flareMap();
-  const particles = dust(mobile ? 4800 : 18200);
+  const particles = dust(mobile ? 2800 : 18200);
   const key = new THREE.DirectionalLight(0xc5cfff, 1.35);
   key.position.set(-3, 6, 3);
   const lamp = new THREE.PointLight(0x146cff, 60, 12);
@@ -75,11 +75,11 @@ export function mountStage(
   opening.position.z = -8;
   scene.add(opening);
   const rockMaterial = basalt(mobile);
-  const stones = Array.from({ length: 6 }, (_, i) => meteor(i * 13,mobile?5:12));
+  const stones = Array.from({ length: 6 }, (_, i) => meteor(i * 13,mobile?3:12));
   const glyphs=Array.from({length:8},(_,i)=>inscription(i));
   const runes=Array.from({length:16},(_,i)=>{
     const item=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({
-      map:glyphs[i%8],transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,
+      map:glyphs[i%8],forceSinglePass:mobile,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,
     }));
     const a=i*Math.PI/4+.37+Math.floor(i/8)*.11;
     const r=i<8?2.28:4.28;
@@ -98,9 +98,16 @@ export function mountStage(
     opening.add(mesh);
     return {mesh,anchor};
   });
+  const rockBatches=mobile?stones.map((geometry,index)=>{
+    const batch=new THREE.InstancedMesh(geometry,rockMaterial,Math.ceil((fragments.length-index)/stones.length));
+    batch.frustumCulled=false;
+    opening.add(batch);
+    return batch;
+  }):[];
+  if(mobile)for(const {mesh} of fragments)mesh.visible=false;
   const orbitAxis=new THREE.Vector3(0,0,1);
   const origins = runes.map(rock=>rock.position.clone());
-  const chips = new THREE.InstancedMesh(meteor(27,mobile?0:2),rockMaterial,mobile ? 145 : 740);
+  const chips = new THREE.InstancedMesh(meteor(27,mobile?0:2),rockMaterial,mobile ? 90 : 740);
   const chip = new THREE.Object3D();
   for (let i=0;i<chips.count;i++) {
     const angle=i*2.4, r=1.4+Math.random()**1.6*6;
@@ -122,7 +129,7 @@ export function mountStage(
   const diagonal=beam([[-4.6,0,0],[0,0,0],[4.6,0,0]],.016,false,true,mobile);
   diagonal.rotation.z=Math.PI/2;
   cross.add(diagonal);
-  const strands = filaments();
+  const strands = filaments(mobile);
   cross.add(strands);
   const refraction = flare(map,0x1c81ff,2.1,2.1,.63);
   star.add(refraction);
@@ -158,7 +165,7 @@ export function mountStage(
     if(child instanceof THREE.Mesh && child.material.uniforms?.clock)rays.push(child.material);
   });
 
-  const count = mobile ? 7200 : 35000;
+  const count = mobile ? 3900 : 35000;
   const forest = meadow(false,count);
   const field = meadow(true,count);
   forest.group.position.z = -33;
@@ -169,9 +176,10 @@ export function mountStage(
   forest.group.position.y=-1.36;
   field.group.position.y=-.43;
   const loader = new THREE.ImageLoader();
-  const relic = rosary(map);
+  const relic = rosary(map,mobile);
 
   const portal = gateway(map);
+  if(mobile)batchMetal(portal);
   portal.position.set(0,.1,-40);
   portal.rotation.set(-.12,.26,-.16);
   scene.add(portal);
@@ -201,7 +209,7 @@ export function mountStage(
     map:texture(cover,2.45), transparent:true, side:THREE.DoubleSide, alphaTest:.02, fog:false,
   }));
   scene.add(album);
-  const exhibit=exhibition(scene,map,relic.group,water,stones,rockMaterial);
+  const exhibit=exhibition(scene,map,relic.group,water,stones,rockMaterial,mobile);
   const cards = [...order,1].map((num,index)=>{
     const i=num-1;
     const art=display(photos[i], [1,.73,1.5,.667,.698,.75,.75][i],index,index===order.length ? clip.material : undefined);
@@ -265,7 +273,7 @@ export function mountStage(
   let pan = 0;
   let tilt = 0;
   let narrow = false;
-  let quality = 1;
+  let quality = mobile?.89:1;
   let frameTime = 24;
   let samples = 0;
   let lastTag = 0;
@@ -279,9 +287,11 @@ export function mountStage(
     const elapsed = now-previous;
     if (elapsed > 0 && elapsed < 1000 && ready && !reduced.matches) {
       frameTime = .94*frameTime + elapsed*.06;
-      if (++samples >= (mobile?24:50)) {
+      if (++samples >= (mobile?32:50)) {
         samples = 0;
-        const next = clamp(quality + (frameTime > (mobile?30:40) ? -.15 : frameTime < (mobile?18:21) ? .075 : 0), .58, 1);
+        const next = mobile
+          ? clamp(quality-(frameTime>25?.12:0),.6,.89)
+          : clamp(quality+(frameTime>40?-.15:frameTime<21?.075:0),.58,1);
         if (Math.abs(next-quality) > .01) {
           quality = next;
           resize();
@@ -365,7 +375,15 @@ export function mountStage(
     particles.material.uniforms.motion.value = motion + dash*.35;
     particles.material.uniforms.fade.value = (1-.46*dash)*(1+.53*gallery+.58*(1-smoothstep(position,.8,1.14)));
     chips.rotation.z = -time*.041;
-    opening.visible = position < 1.65;
+    opening.visible = position < (mobile?1.43:1.65);
+    if(mobile){
+      // Avoid full-screen layers when the lens crosses the X.
+      star.visible=z>-7.83;
+      const near=smoothstep(-z,5.5,7.82);
+      hot.scale.setScalar(7.5-6.3*near);
+      core.material.opacity=1-near;
+      refraction.material.opacity=.63*(1-near);
+    }
     // Orbit each ring by scroll distance without spinning the glyphs or the X.
     const arc=calm?0:Math.min(position,1.55)*Math.PI;
     opening.rotation.z = .092*Math.sin(.43*time);
@@ -386,6 +404,12 @@ export function mountStage(
       mesh.position.y+=.115*Math.sin(time*.61+i);
       mesh.rotation.set(i+time*.083,i*1.63+time*.12,.41*i+time*.045);
       water.displace(mesh,.25,1.06);
+      if(mobile){
+        const batch=rockBatches[i%stones.length];
+        mesh.updateMatrix();
+        batch.setMatrixAt(Math.floor(i/stones.length),mesh.matrix);
+        batch.instanceMatrix.needsUpdate=true;
+      }
     });
     for(const ray of rays){
       ray.uniforms.drift.value.copy(drift);
@@ -395,7 +419,7 @@ export function mountStage(
       ray.uniforms.flight.value=dash;
     }
     star.rotation.z = -opening.rotation.z;
-    hot.material.opacity = .84 + .13 * Math.sin(time*2.8);
+    hot.material.opacity = (.84 + .13 * Math.sin(time*2.8))*(mobile?1-smoothstep(-z,5.5,7.82):1);
     forest.group.visible=position>1.32 && position<2.9;
     // Match the carousel's pivot and keep the grass under the moving camera on exit.
 
@@ -579,6 +603,7 @@ export function mountStage(
       playSky(false);
       footage.removeAttribute("src");
       footage.load();
+      sky.material.uniforms.noiseMap.value?.dispose();
       skyStream.dispose();
       clip.dispose();
       projection.dispose();

@@ -5,7 +5,8 @@ import { ImprovedNoise } from "three/examples/jsm/math/ImprovedNoise.js";
 import { flare } from "./world";
 
 export function basalt(mobile=false) {
-  const resolution=mobile?96:256;
+  if(mobile)return new THREE.MeshLambertMaterial({color:0x656473,vertexColors:true});
+  const resolution=256;
   const data = new Uint8Array(resolution * resolution);
   const noise = new ImprovedNoise();
   for (let i = 0; i < data.length; i++) {
@@ -138,7 +139,7 @@ export function display(texture: THREE.Texture, aspect: number, index:number, mo
 }
 
 
-export function rosary(map: THREE.Texture) {
+export function rosary(map: THREE.Texture,mobile=false) {
   const group = new THREE.Group();
   const silverMetal = silver();
   const sapphire = silver(true);
@@ -148,8 +149,8 @@ export function rosary(map: THREE.Texture) {
   ].map(p => new THREE.Vector3(...p)),true);
   const thread = new THREE.InstancedMesh(new THREE.CylinderGeometry(.016,.016,1,6),silverMetal,61);
   group.add(thread);
-  const beads = new THREE.InstancedMesh(new THREE.SphereGeometry(1,16,12),sapphire,60);
-  const rims = new THREE.InstancedMesh(new THREE.TorusGeometry(1,.084,5,24),silverMetal,60);
+  const beads = new THREE.InstancedMesh(new THREE.SphereGeometry(1,mobile?8:16,mobile?6:12),sapphire,60);
+  const rims = new THREE.InstancedMesh(new THREE.TorusGeometry(1,.084,mobile?3:5,mobile?12:24),silverMetal,60);
   const spikes = new THREE.InstancedMesh(new THREE.ConeGeometry(.051,.17,7),silverMetal,54);
   const marker = new THREE.Object3D();
   const up = new THREE.Vector3(0,1,0);

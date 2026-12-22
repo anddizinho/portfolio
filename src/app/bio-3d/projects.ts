@@ -1,5 +1,6 @@
 import type { current } from "./current";
 import * as THREE from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { flare } from "./world";
 import { silver } from "./props";
 
@@ -128,8 +129,34 @@ export function stoneField(scene:THREE.Scene,stones:THREE.BufferGeometry[],mater
   };
 }
 
-export function exhibition(scene:THREE.Scene,glow:THREE.Texture,rosary:THREE.Group,water:ReturnType<typeof current>,stones:THREE.BufferGeometry[],material:THREE.Material){
+// Bake the local transforms of solid decorations once, leaving animated parts alone.
+export function batchMetal(root:THREE.Group){
+  const batches=new Map<THREE.Material,THREE.Mesh[]>();
+  root.updateMatrixWorld(true);
+  root.traverse(node=>{
+    if(!(node instanceof THREE.Mesh)||node instanceof THREE.InstancedMesh)return;
+    const list=batches.get(node.material)??[];
+    list.push(node);
+    batches.set(node.material,list);
+  });
+  for(const [material,list] of batches){
+    if(list.length<2)continue;
+    const parts=list.map(mesh=>{
+      const part=mesh.geometry.index?mesh.geometry.toNonIndexed():mesh.geometry.clone();
+      part.deleteAttribute("uv");
+      return part.applyMatrix4(mesh.matrixWorld);
+    });
+    const merged=mergeGeometries(parts);
+    parts.forEach(g=>g.dispose());
+    if(!merged)continue;
+    for(const mesh of list){mesh.removeFromParent();mesh.geometry.dispose();}
+    root.add(new THREE.Mesh(merged,material));
+  }
+}
+
+export function exhibition(scene:THREE.Scene,glow:THREE.Texture,rosary:THREE.Group,water:ReturnType<typeof current>,stones:THREE.BufferGeometry[],material:THREE.Material,compactMeshes=false){
   const pieces=[rosary,eye(glow),voice(glow),crown(glow)];
+  if(compactMeshes)pieces.slice(1).forEach(batchMetal);
   scene.add(...pieces);
   const debris=pieces.map((_,i)=>stoneField(scene,stones,material,water,i));
   return (p:number,time:number,camera:THREE.PerspectiveCamera,mobile:boolean)=>{

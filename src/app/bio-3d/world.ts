@@ -2,10 +2,17 @@ import * as THREE from "three";
 import { ImprovedNoise } from "three/examples/jsm/math/ImprovedNoise.js";
 
 export function space(footage:THREE.VideoTexture,mobile=false) {
+  // Cache noise for the phone's sky instead of hashing every octave per pixel.
+  const noiseMap=mobile?new THREE.DataTexture(Uint8Array.from({length:128*128},()=>Math.random()*256),128,128,THREE.RedFormat):null;
+  if(noiseMap){
+    noiseMap.wrapS=noiseMap.wrapT=THREE.RepeatWrapping;
+    noiseMap.minFilter=noiseMap.magFilter=THREE.LinearFilter;
+    noiseMap.needsUpdate=true;
+  }
   const sky = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
     depthTest: false, depthWrite: false,
-    defines: { OCTAVES:mobile?3:5 },
-    uniforms: { footage:{value:footage}, veil:{value:0}, time: { value: 0 }, green: { value: 0 }, aspect: { value: 1 }, light: { value: 0 }, fire: { value: 0 }, dusk: { value: 0 } },
+    defines: { OCTAVES:5, PHONE:mobile?1:0 },
+    uniforms: { noiseMap:{value:noiseMap}, footage:{value:footage}, veil:{value:0}, time: { value: 0 }, green: { value: 0 }, aspect: { value: 1 }, light: { value: 0 }, fire: { value: 0 }, dusk: { value: 0 } },
     vertexShader: `
       varying vec2 vUv;
       void main() {
@@ -15,7 +22,7 @@ export function space(footage:THREE.VideoTexture,mobile=false) {
     `,
     fragmentShader: `
       varying vec2 vUv;
-      uniform sampler2D footage;
+      uniform sampler2D footage,noiseMap;
       uniform float veil;
       uniform float time, green, aspect, light, fire, dusk;
       vec3 skyFilm(vec2 at,float blur){
@@ -51,12 +58,22 @@ export function space(footage:THREE.VideoTexture,mobile=false) {
         vec2 p=(vUv-.5)*vec2(aspect,1.);
         float d=length(p);
         vec2 flow=p*4.+vec2(.04,-.032)*time;
-        float cloud=clouds(flow+clouds(flow+21.));
+        #if PHONE
+          vec2 uvNoise=flow/128.;
+          float warp=texture2D(noiseMap,uvNoise*1.9+.13).r;
+          float cloud=.52*texture2D(noiseMap,uvNoise+warp*.009).r+.27*warp+.17*texture2D(noiseMap,uvNoise*5.7).r;
+        #else
+          float cloud=clouds(flow+clouds(flow+21.));
+        #endif
         vec3 base=mix(vec3(.004,.015,.056),vec3(.006,.04,.064),green);
         vec3 ink=mix(vec3(.072,.265,.83),vec3(.024,.62,.64),green);
         ink=mix(ink,vec3(.18,.16,.92),fire);
         float caustic = pow(max(0.,1.-abs(cloud-.51)*5.),4.);
-        float ray = noise(vec2((p.x+.26*p.y)*26.+time*.1,time*.054));
+        #if PHONE
+          float ray=texture2D(noiseMap,vec2((p.x+.26*p.y)*.21+time*.001,time*.0005)).r;
+        #else
+          float ray = noise(vec2((p.x+.26*p.y)*26.+time*.1,time*.054));
+        #endif
         float shafts = pow(ray,3.)*smoothstep(-.32,.69,p.y);
         vec3 color=base+ink*pow(cloud,2.9)*(.39+1.18*exp(-d*3.));
         color+=ink*(.24+light*.65)*exp(-d*5.);
@@ -75,7 +92,11 @@ export function space(footage:THREE.VideoTexture,mobile=false) {
           float edge=length((uv-.5)*vec2(2.12,1.99));
           float mist=(1.-smoothstep(.53,1.,edge+(cloud-.5)*.15));
           if(mist>.001){
-            vec3 live=skyFilm(uv,.018*smoothstep(.33,.94,edge));
+            #if PHONE
+              vec3 live=texture2D(footage,uv).rgb;
+            #else
+              vec3 live=skyFilm(uv,.018*smoothstep(.33,.94,edge));
+            #endif
             float alpha=veil*mist*(.78+.14*cloud);
             color=mix(color,live*vec3(.88,1.,1.1)+color*.34,alpha);
           }
@@ -114,6 +135,7 @@ export function beam(points: number[][], radius = .013, loop = false, taper = fa
   const group = new THREE.Group();
   const curve = new THREE.CatmullRomCurve3(points.map(([x, y, z]) => new THREE.Vector3(x, y, z)), loop);
   for (const [scale, opacity, color] of [[1,1,0xd1fbff],[2,.92,0x63dcff],[4,.49,0x147bff],[8,.18,0x0a56ff],[19,.11,0x173fff],[36,.045,0x173fff]]) {
+    if(mobile && (scale===2 || scale===19))continue;
     const material = new THREE.ShaderMaterial({
       uniforms: { tint: { value: new THREE.Color(color) }, power: { value: opacity }, strength: { value: 1 }, drift: {value:new THREE.Vector2()}, clock: {value:0}, flight:{value:0}, travel: {value:curve.getLength()}, scroll: {value:0} },
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
@@ -147,7 +169,7 @@ export function beam(points: number[][], radius = .013, loop = false, taper = fa
         }
       `,
     });
-    const tube=new THREE.TubeGeometry(curve,taper ? (mobile?48:128) : points.length*(mobile?7:16),radius*scale,mobile?6:12,loop);
+    const tube=new THREE.TubeGeometry(curve,taper ? (mobile?48:128) : points.length*(mobile?6:16),radius*scale,mobile?5:12,loop);
     if (taper) {
       const vertices=tube.attributes.position;
       for (let i=0;i<vertices.count;i++) {
@@ -374,7 +396,7 @@ export function meadow(fire: boolean, count: number) {
     `,
   }));
   grass.frustumCulled = false;
-  const soil = new THREE.PlaneGeometry(17,12,80,64);
+  const soil = new THREE.PlaneGeometry(17,12,count<10000?28:80,count<10000?24:64);
   soil.rotateX(-Math.PI/2);
   const pos = soil.attributes.position;
   for(let i=0;i<pos.count;i++) pos.setY(i,height(pos.getX(i),pos.getZ(i))-.04);
@@ -386,10 +408,10 @@ export function meadow(fire: boolean, count: number) {
 
 
 // Interleaved laser filaments wrap the two main beams.
-export function filaments() {
-  const geo = new THREE.PlaneGeometry(1,1,1,148);
+export function filaments(mobile=false) {
+  const geo = new THREE.PlaneGeometry(1,1,1,mobile?72:148);
   const material = new THREE.ShaderMaterial({
-    transparent: true, depthWrite:false, blending: THREE.AdditiveBlending, side:THREE.DoubleSide,
+    transparent: true, depthWrite:false, blending: THREE.AdditiveBlending, side:THREE.DoubleSide, forceSinglePass:true,
     uniforms: { time:{ value:0 } },
     vertexShader:`
       uniform float time;

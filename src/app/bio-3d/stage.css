@@ -268,6 +268,8 @@ body:has(.xx-bio) nextjs-portal { display:none; }
   -webkit-touch-callout:default;
 }
 @media (pointer:coarse), (max-width:649px) {
+  .xx-copy h1 {filter:url("#xx-ink");}
   .xx-screen footer a {backdrop-filter:none; background:#030c22c9}
   .xx-screen canvas {height:100lvh; top:50%; transform:translateY(-50%);}
 }
+.xx-bio[data-swipe="true"] .xx-screen { touch-action:none; }
