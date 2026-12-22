@@ -44,6 +44,29 @@ export function soundtrack() {
   wind.connect(band).connect(rush).connect(master);
   wind.start();
 
+  // A looping double beat stays audible when the music starts on a quiet bar.
+  const heartbeat=ctx.createBufferSource(), shell=ctx.createGain();
+  const beat=ctx.createBuffer(1,Math.round(ctx.sampleRate*1.38),ctx.sampleRate);
+  const pulse=beat.getChannelData(0);
+  for(let i=0;i<pulse.length;i++){
+    const t=i/ctx.sampleRate;
+    let value=.032*Math.sin(2*Math.PI*105*t)*Math.sin(Math.PI*t/beat.duration);
+    for(const offset of [0,.26]){
+      const age=t-offset;
+      if(age<0)continue;
+      const phase=2*Math.PI*(74*age+2.8*(1-Math.exp(-26*age)));
+      value+=(offset?.16:.28)*(Math.sin(phase)+.45*Math.sin(phase*2))*Math.exp(-age*9)*Math.min(1,age*165);
+    }
+    pulse[i]=value;
+  }
+  heartbeat.buffer=beat;
+  heartbeat.loop=true;
+  shell.gain.value=0;
+  heartbeat.connect(shell);
+  shell.connect(master);
+  shell.connect(reverb);
+  heartbeat.start();
+  let lastShell=-1;
   let enabled = false;
   let timer: number | undefined;
   let previous = 0;
@@ -53,6 +76,12 @@ export function soundtrack() {
     const depths = [1,.61,.78,.27,0,.015,1,0];
     const step = Math.min(6,Math.floor(position));
     const x = Math.max(0,Math.min(1,step===5 ? (position-5.82)*5.9 : step===6 ? (position-6.21)*1.65 : (position-step)*1.28));
+    const proximity=Math.max(0,Math.min(1,(position-5.84)/.14,(6.32-position)/.11));
+    if(Math.abs(proximity-lastShell)>.001 || (position>6 && position<6.32 && position!==previous)){
+      lastShell=proximity;
+      shell.gain.setTargetAtTime(proximity,ctx.currentTime,.057);
+      heartbeat.playbackRate.setTargetAtTime(1+Math.min(.75,Math.max(0,position-6)*3),ctx.currentTime,.12);
+    }
     const depth = depths[step]+(depths[step+1]-depths[step])*x*x*(3-2*x);
     if (Math.abs(lastDepth-depth) < .001) return;
     lastDepth = depth;
@@ -62,11 +91,11 @@ export function soundtrack() {
     wet.gain.setTargetAtTime(.036+.76*depth,now,.19);
   }
 
-  function impact(crack: boolean) {
+  function impact() {
     const tone = ctx.createOscillator();
     const envelope = ctx.createGain();
     const t = ctx.currentTime;
-    tone.frequency.setValueAtTime(crack ? 540 : 126, t);
+    tone.frequency.setValueAtTime(126, t);
     tone.frequency.exponentialRampToValueAtTime(38, t + .32);
     envelope.gain.setValueAtTime(.001, t);
     envelope.gain.exponentialRampToValueAtTime(.34, t + .025);
@@ -74,6 +103,28 @@ export function soundtrack() {
     tone.connect(envelope).connect(master);
     tone.start();
     tone.stop(t + 1.36);
+  }
+
+  // Dry crack above the underwater filter, followed by smaller falling fragments.
+  function fracture(strength:number) {
+    const start=ctx.currentTime;
+    for(let i=0;i<14;i++){
+      const t=start+(i/14)**1.65*.66;
+      const source=ctx.createBufferSource(), eq=ctx.createBiquadFilter(), gain=ctx.createGain();
+      source.buffer=noise;
+      eq.type="bandpass";
+      eq.frequency.value=i===0 ? 830 : 1750+Math.random()*5300;
+      eq.Q.value=i<3 ? .6 : 2.8;
+      const length=i===0?.27:.04+Math.random()*.11;
+      gain.gain.setValueAtTime(.001,t);
+      gain.gain.exponentialRampToValueAtTime(strength*1.14/(1+i*.36),t+.002);
+      gain.gain.exponentialRampToValueAtTime(.001,t+length);
+      source.connect(eq).connect(gain);
+      gain.connect(master);
+      gain.connect(reverb);
+      source.start(t,Math.random(),length);
+    }
+    impact();
   }
 
   async function sync() {
@@ -108,7 +159,9 @@ export function soundtrack() {
       const cue = [1.34, 2.54, 3.41, 4, 5.09, 6.24, 6.78].find(
         point => (previous < point) !== (position < point),
       );
-      if (cue) impact(cue === 6.24);
+      if (previous<6.24 && position>=6.24) fracture(1);
+      else if (previous<6.07 && position>=6.07) fracture(.38);
+      else if (cue) impact();
       previous = position;
       band.frequency.setTargetAtTime(280 + speed * 1600, t, .1);
       rush.gain.cancelScheduledValues(t);
@@ -118,6 +171,8 @@ export function soundtrack() {
     },
     dispose() {
       enabled = false;
+      heartbeat.stop();
+      wind.stop();
       track.pause();
       track.removeAttribute("src");
       track.load();

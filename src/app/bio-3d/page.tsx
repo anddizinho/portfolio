@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   },
 };
 
-export const viewport: Viewport = { themeColor: "#01040c", colorScheme: "dark" };
+export const viewport: Viewport = { themeColor: "#01040c", colorScheme: "dark", initialScale:1, maximumScale:1, userScalable:false };
 
 export default function Page() {
   return <InteractiveBio />;

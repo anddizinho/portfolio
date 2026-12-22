@@ -1,9 +1,11 @@
 import * as THREE from "three";
+import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { sitePath } from "../site-path";
 import { gallery as galleryMotion } from "./gallery";
-import { exhibition } from "./projects";
-import { flightPose, lightTunnel } from "./flight";
+import { exhibition, stoneField } from "./projects";
+import { inscription } from "./sigils";
+import { planets, lightTunnel } from "./flight";
 import { photos as order, stillFrame } from "./timeline";
 import { lens } from "./lens";
 import { current } from "./current";
@@ -46,10 +48,22 @@ export function mountStage(
   progress(9);
   function assetReady() {
     loaded++;
-    progress(15 + 9*loaded);
+    if(!ready)progress(15 + 9*loaded);
     schedule();
   }
-  const sky = space();
+  const footage=document.createElement("video");
+  footage.muted=footage.loop=footage.playsInline=true;
+  footage.preload="none";
+  footage.src=sitePath("/sites/bio/ceu-dj.mp4?v=ida-volta");
+  const skyStream=new THREE.VideoTexture(footage);
+  const sky=space(skyStream);
+  let rolling=false;
+  function playSky(on:boolean){
+    if(rolling===on)return;
+    rolling=on;
+    if(on)void footage.play().catch(()=>{ /* Keep the procedural sky on autoplay denial. */ });
+    else footage.pause();
+  }
   const map = flareMap();
   const particles = dust(mobile ? 12500 : 18200);
   const key = new THREE.DirectionalLight(0xc5cfff, 1.35);
@@ -62,25 +76,36 @@ export function mountStage(
   scene.add(opening);
   const rockMaterial = basalt();
   const stones = Array.from({ length: 6 }, (_, i) => meteor(i * 13));
-  const rocks = Array.from({ length: 44 }, (_, i) => {
-    const item = new THREE.Mesh(stones[i % stones.length], rockMaterial);
-    const angle = i < 8 ? Math.PI * .25 * i + .012 : i * 2.39996 + .35;
-    const distance = i < 8 ? 1.92 + .13 * Math.sin(i * 4) : 2.7 + i * .145;
-    const size = i < 8 ? .35 + .178 * Math.abs(Math.sin(i * 3.5)) : .12 + .53 * Math.random();
-    item.scale.set(size, size * (1.2 + .28 * Math.sin(i)), size * .81);
-    item.position.set(Math.cos(angle) * distance, Math.sin(angle) * distance, i < 8 ? .61 * Math.cos(i * 2) : Math.sin(i) * 3.5);
-    item.rotation.set(i, i * 1.7, i * .9);
+  const glyphs=Array.from({length:8},(_,i)=>inscription(i));
+  const runes=Array.from({length:16},(_,i)=>{
+    const item=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({
+      map:glyphs[i%8],transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,
+    }));
+    const a=i*Math.PI/4+.37+Math.floor(i/8)*.11;
+    const r=i<8?2.28:4.28;
+    item.position.set(Math.cos(a)*r,Math.sin(a)*r,.39*Math.sin(i*3.6));
+    item.scale.setScalar(i<8?1.37:.96);
     opening.add(item);
     return item;
   });
-  const origins = rocks.map(rock=>rock.position.clone());
+  const fragments=Array.from({length:17},(_,i)=>{
+    const a=i<8?i*Math.PI/4:(i-8)*Math.PI*2/9+.13;
+    const r=i<8?2.4+.31*Math.sin(i*2.64):3.58+1.69*Math.abs(Math.cos(i*5.3));
+    const size=i<8?.24+.1*Math.cos(i*3):.24+.28*Math.sin(i)**2;
+    const mesh=new THREE.Mesh(stones[i%6],rockMaterial);
+    mesh.scale.set(size,size*(1.18+.26*Math.cos(i)),size*.84);
+    const anchor=new THREE.Vector3(r*Math.cos(a),r*Math.sin(a),i<8?.69*Math.sin(i*3.6):1.6*Math.sin(i*2.7)+.75);
+    opening.add(mesh);
+    return {mesh,anchor};
+  });
+  const origins = runes.map(rock=>rock.position.clone());
   const chips = new THREE.InstancedMesh(meteor(27,2),rockMaterial,mobile ? 320 : 740);
   const chip = new THREE.Object3D();
   for (let i=0;i<chips.count;i++) {
     const angle=i*2.4, r=1.4+Math.random()**1.6*6;
     chip.position.set(r*Math.cos(angle),r*Math.sin(angle),(Math.random()-.5)*11);
     chip.rotation.set(i,i*3.4,angle);
-    chip.scale.setScalar(.008+.11*Math.random()**4);
+    chip.scale.setScalar(.004+.026*Math.random()**4);
     chip.updateMatrix();
     chips.setMatrixAt(i,chip.matrix);
   }
@@ -88,45 +113,63 @@ export function mountStage(
   const star = new THREE.Group();
   const hot = flare(map, 0x065bff, 7.5, 7.5, .85);
   const core = flare(map, 0xeeffff, 1.13, 1.13, 1);
-  star.add(hot, core, flare(map, 0x086aff, 7, .29, 1), flare(map, 0x138bff, .32, 8, 1));
-  star.add(beam([[-4.6, 0, 0], [0, 0, 0], [4.6, 0, 0]], .016,false,true));
-  star.add(beam([[0,-9,0], [0,0,0], [0,9,0]], .014));
+  star.add(hot,core);
+  const cross=new THREE.Group();
+  cross.rotation.z=Math.PI/4;
+  star.add(cross);
+  cross.add(beam([[-4.6, 0, 0], [0, 0, 0], [4.6, 0, 0]], .016,false,true));
+  const diagonal=beam([[-4.6,0,0],[0,0,0],[4.6,0,0]],.016,false,true);
+  diagonal.rotation.z=Math.PI/2;
+  cross.add(diagonal);
   const strands = filaments();
-  star.add(strands);
+  cross.add(strands);
   const refraction = flare(map,0x1c81ff,2.1,2.1,.63);
   star.add(refraction);
   opening.add(star);
   const thread = beam([
-    [0,-8,-4], [0,-2,-7], [0,0,-8], [.54,.7,-11], [2,-1,-15], [-2,-1.4,-19],
+    [0,0,-8], [1.25,1.25,-8.02], [1.76,1.86,-9], [.54,.7,-11], [2,-1,-15], [-2,-1.4,-19],
     [-2.4,1.4,-22], [-1.9,-.8,-24], [0,-1.12,-24.3], [2.1,-.74,-26.4], [3,.2,-29], [2,1,-32],
     [-2.3,.5,-36], [-4,-.65,-39], [0,-.8,-40.7], [3.4,.24,-41], [.22,-.52,-44],
     [-3,1.8,-49], [-3.3,2.5,-53], [3.5,-1,-56], [2,1.5,-59], [-3.4,1,-62],
     [-3,-1.3,-65], [3.6,.45,-69], [3,2.6,-72], [-2,2.4,-74], [-2,-1.5,-77],
-    [1.4,-1,-80], [1,2.8,-84], [-3,.2,-89], [3,-1,-92], [1,.8,-97], [-2.8,-.74,-102], [2,.6,-106], [0,1,-114],
+    [1.4,-1,-80], [1,2.8,-84], [-1.7,.2,-89], [.8,-.83,-92], [.56,-.34,-97], [-1.6,-1.45,-102], [.16,.48,-106], [.58,.82,-109], [-.52,1.01,-113],[-.5,.13,-118],[0,.01,-135],
   ], .019);
   scene.add(thread);
+  const path=(thread.children[0] as THREE.Mesh<THREE.TubeGeometry>).geometry.parameters.path;
+  const guide=new THREE.Vector3(), drift=new THREE.Vector2();
+  // The tail of the tube is monotone in Z. Sample its centre at the pilot's depth.
+  function followThread(z:number,dash:number){
+    let lo=0,hi=1;
+    for(let i=0;i<15;i++){
+      const mid=(lo+hi)*.5;
+      path.getPoint(mid,guide);
+      if(guide.z>z)lo=mid;
+      else hi=mid;
+    }
+    const tail=smoothstep(-z,89,107)*dash;
+    guide.x+=tail*drift.x;
+    guide.y+=tail*drift.y;
+    guide.z=z;
+  }
+  const skyTravel=planets(scene);
+  const rays: THREE.ShaderMaterial[]=[];
+  for(const source of [thread,cross])source.traverse(child=>{
+    if(child instanceof THREE.Mesh && child.material.uniforms?.clock)rays.push(child.material);
+  });
 
   const count = mobile ? 19500 : 35000;
   const forest = meadow(false,count);
   const field = meadow(true,count);
-  forest.group.position.z = -26;
+  forest.group.position.z = -33;
+  for(const patch of forest.group.children)patch.scale.set(2.32,1,2.96);
   field.group.position.z = -40;
   scene.add(forest.group,field.group);
-  const relics = Array.from({length: 36},(_,i) => {
-    const rock = new THREE.Mesh(stones[i%6],rockMaterial);
-    const size = i<8 ? .26 + (i%4)*.13 : .08+Math.random()*.46;
-    rock.position.set((i%2 ? 1 : -1)*(1.4+Math.random()*4), i<8 ? .9+i*.41 : -1.72, Math.sin(i*45)*3.1);
-    rock.scale.set(size*1.22,size,size*.9);
-    rock.rotation.set(i,i*.84,i*2.7);
-    forest.group.add(rock);
-    return rock;
-  });
-  const relicOrigins = relics.map(rock=>rock.position.clone());
+  const frameStones=stoneField(scene,stones,rockMaterial,water,4);
   forest.group.position.y=-1.36;
   field.group.position.y=-.43;
   const loader = new THREE.TextureLoader();
   const relic = rosary(map);
-  scene.add(relic.group);
+
   const portal = gateway(map);
   portal.position.set(0,.1,-40);
   portal.rotation.set(-.12,.26,-.16);
@@ -148,10 +191,10 @@ export function mountStage(
     map:texture(cover), transparent:true, side:THREE.DoubleSide, alphaTest:.02, fog:false,
   }));
   scene.add(album);
-  const exhibit=exhibition(scene,map,photos[2]);
+  const exhibit=exhibition(scene,map,relic.group,water,stones,rockMaterial);
   const cards = [...order,1].map((num,index)=>{
     const i=num-1;
-    const art = display(photos[i],[1,.73,1.5,.667,.698,.75,.75][i],index===7 ? clip.material : undefined);
+    const art=display(photos[i], [1,.73,1.5,.667,.698,.75,.75][i],index,index===order.length ? clip.material : undefined);
     art.renderOrder=index;
     scene.add(art);
     return art;
@@ -168,35 +211,44 @@ export function mountStage(
   scene.add(halo);
   const portraitLight = new THREE.PointLight(0xb4cdff, 0, 8);
   scene.add(shell, pulse, portraitLight);
-  const basePose = new Map<THREE.Bone,THREE.Quaternion>();
-  const joints = new Map<string,THREE.Bone>();
   let mixer: THREE.AnimationMixer | undefined;
-  let clipLength = 0;
+  let emerge: THREE.AnimationAction | undefined, fly: THREE.AnimationAction | undefined;
   const artist = new THREE.Group();
+  const strandsInMotion: THREE.Mesh[]=[];
   scene.add(artist);
   let stopped = false;
-  new GLTFLoader().load(sitePath("/sites/bio/xandrielly.glb"), ({ scene: model, animations }) => {
-    if (stopped) return release(model);
-    const bounds = new THREE.Box3().setFromObject(model);
-    const scale = 3.45 / bounds.getSize(new THREE.Vector3()).y;
-    model.position.copy(bounds.getCenter(new THREE.Vector3())).multiplyScalar(-scale);
-    model.scale.setScalar(scale);
-    if (animations.length) {
-      const clip = animations[0];
-      mixer = new THREE.AnimationMixer(model);
-      clipLength = clip.duration;
-      mixer.clipAction(clip).play();
-    }
-    model.traverse(node=>{ if (node instanceof THREE.Bone) joints.set(node.name,node); });
-    artist.add(model);
-    assetReady();
-  },undefined,assetReady);
+  let requested=false;
+  function loadArtist(){
+    requested=true;
+    new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load(sitePath("/sites/bio/xandrielly.glb"), ({ scene: model, animations }) => {
+      if (stopped) return release(model);
+      const bounds = new THREE.Box3().setFromObject(model);
+      const scale = 3.45 / bounds.getSize(new THREE.Vector3()).y;
+      model.position.copy(bounds.getCenter(new THREE.Vector3())).multiplyScalar(-scale);
+      model.scale.setScalar(scale);
+      if (animations.length>=2) {
+        mixer=new THREE.AnimationMixer(model);
+        emerge=mixer.clipAction(animations[0]).play();
+        fly=mixer.clipAction(animations[1]).play();
+        fly.weight=0;
+      }
+      model.traverse(node=>{
+        if(node instanceof THREE.SkinnedMesh){
+          node.frustumCulled=false;
+          if(node.morphTargetInfluences?.length===2)strandsInMotion.push(node);
+        }
+      });
+      artist.add(model);
+      assetReady();
+    },undefined,assetReady);
+  }
 
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
   let target = 0;
   let position = 0;
+  let pursuit=0;
   let frame = 0;
-  let time = 0;
+  let time = 0, travelTime=0, orbitTime=0;
   let previous = 0;
   let pointerX = 0;
   let pointerY = 0;
@@ -233,7 +285,11 @@ export function mountStage(
     const speed = calm ? 1 : 1 - Math.exp(-dt * 10);
     const last = position;
     const still = stillFrame(target);
-    position = calm ? still : lerp(position, target, speed);
+    // Two cascaded dampers soften individual wheel detents without intercepting native scroll.
+    const follow=1-Math.exp(-dt*(mobile?17:10));
+    pursuit=lerp(pursuit,target,follow);
+    position=calm?still:lerp(position,pursuit,follow);
+    if(!requested && (target>2.6||time>3))loadArtist();
     if (Math.abs(position-target) < .0001) position = target;
     const motion = calm ? 0 : Math.min(1,Math.abs(position-last)/dt*.49);
     update(position,dt);
@@ -243,35 +299,49 @@ export function mountStage(
     const t = smoothstep(position,step,step+1);
     const stops = [0,-3.38,-18,-32,-46,-60,-74,-102];
     const gallery = smoothstep(position,4.5,4.86)*(1-smoothstep(position,5.8,5.98));
-    const z=step===2 ? lerp(-18,-32,smoothstep(position,2.59,3)) :
-      step===5 ? lerp(-60,-74,smoothstep(position,5.82,6)) : lerp(stops[step],stops[step+1],t);
+    const z=step===4 ? lerp(-46,-60,smoothstep(position,4.21,5)) :
+      step===2 ? lerp(-18,-32,smoothstep(position,2.59,3)) :
+      step===5 ? -60-14*smoothstep(position,5.79,6) : lerp(stops[step],stops[step+1],t);
     const sway=Math.sin(position*Math.PI)*(1-gallery);
-    const yaw=exhibit(position,time,narrow);
     const orbit=smoothstep(position,2,2.08)*(1-smoothstep(position,2.56,2.7));
-    const side=Math.sin(yaw*4)*orbit;
-    const dive=Math.exp(-((position-2.688)**2)/.004);
+
+    const dive=Math.exp(-((position-2.758)**2)/.0052);
     const surface=smoothstep(position,6.3,6.91);
-    camera.position.set(.44*sway*(1-orbit)+pan*.25+Math.sin(yaw)*.66-side*.8,
-      .22*sway+tilt*.22-dive*.56+.25*orbit*Math.cos(yaw*4), z-orbit*.66*Math.cos(yaw)+side*.45);
-    camera.rotation.set(tilt*.017+.08*dive-.044*orbit,pan*.025-yaw,.14*sway+.15*side+.15*Math.sin(surface*6.28),"YXZ");
+    camera.position.set(.44*sway*(1-orbit)+pan*.25,
+      .22*sway*(1-orbit)+tilt*.22-dive*1.66, z);
+    camera.rotation.set(tilt*.017+.08*dive-.044*orbit,pan*.025,.14*sway*(1-orbit)+.15*Math.sin(surface*6.28),"YXZ");
     const power = water.begin(now,dt,calm);
+    const yaw=exhibit(position,time,camera);
     lensFX.uniforms.pointer.value.copy(water.point);
     lensFX.uniforms.flow.value.copy(water.flow);
     lensFX.uniforms.strength.value=power;
     lensFX.uniforms.time.value=time;
     const green = smoothstep(position,1.18,1.86) * (1-smoothstep(position,2.59,2.91));
     const fire = smoothstep(position,2.7,2.97)*(1-smoothstep(position,3.31,3.68));
-    const flash = Math.exp(-((position-3.39)**2)/.003) + .44*Math.exp(-((position-1.33)**2)/.004);
-    const dash = smoothstep(position,6.26,6.69);
+    const bloom=(at:number,width:number)=>Math.exp(-(((position-at)/width)**2));
+    const flash=bloom(3.536,.049)+.44*bloom(1.33,.063)+.22*bloom(2.08,.028)
+      +.19*bloom(2.24,.031)+.21*bloom(2.4,.03)+.38*bloom(2.75,.048)
+      +.29*bloom(4.57,.075)+.22*bloom(5.876,.059);
+    const dash = smoothstep(position,6.21,6.47);
+    if(!calm)orbitTime+=dt*dash;
+    const lap=orbitTime*.92+smoothstep(position,6.38,7)*3.6;
+    const bank=lap+.19*Math.sin(lap*2);
+    const thrust=.5+.5*Math.sin(lap-.48);
+    if(!calm)travelTime+=dt*dash*(2.6+thrust*4.2+motion*2);
+    drift.set((narrow?-.45:.26)+.2*Math.sin(time*.87), (narrow?.52:-.25)+.16*Math.cos(time*.71));
+    lensFX.uniforms.water.value=calm?0:1-.84*dash;
+    playSky(!calm&&!document.hidden&&position>3.1&&position<4.65);
+    sky.material.uniforms.veil.value=rolling&&footage.readyState>=2
+      ? smoothstep(position,3.546,3.776)*(1-smoothstep(position,4.34,4.61)) : 0;
     sky.material.uniforms.fire.value = fire;
     sky.material.uniforms.dusk.value = 0;
     fog.color.setRGB(.002,.008+.031*green,.036+.056*fire);
-    fog.density = .054+.028*green+.021*fire;
+    fog.density = .054+.028*green+.021*fire+.036*flash;
     sky.material.uniforms.green.value = green;
     sky.material.uniforms.time.value = time + position * 8;
     sky.material.uniforms.light.value = flash + .3*fire + dash*(.76+.19*Math.sin(time*2.5));
     lamp.color.setRGB(.026+.045*fire,.19+.47*green,1);
-    lamp.position.set(Math.sin(time*.4)*.26+Math.sin(yaw)*5.45,.15+green*1.7,z-Math.cos(yaw)*(6.65-green*1.43));
+    lamp.position.set(Math.sin(time*.4)*.26,.15+green*1.7,z-6.65+green*1.43);
     lamp.intensity = 37 + Math.sin(time*2.2)*3 + flash*33;
     particles.material.uniforms.time.value = time;
     particles.material.uniforms.green.value = green;
@@ -279,56 +349,57 @@ export function mountStage(
     particles.material.uniforms.fade.value = (1-.46*dash)*(1+.53*gallery+.58*(1-smoothstep(position,.8,1.14)));
     chips.rotation.z = -time*.041;
     opening.visible = position < 1.65;
-    opening.rotation.z = time*.023 + .24*position;
+    opening.rotation.z = .24*position + .092*Math.sin(.43*time);
+    opening.scale.setScalar(narrow ? .68 : 1);
     opening.updateMatrixWorld();
     strands.material.uniforms.time.value=time;
     refraction.scale.setScalar(1.9+.48*Math.sin(time*2.1));
-    if (opening.visible) rocks.forEach((rock,i) => {
+    if (opening.visible) runes.forEach((rock,i) => {
       rock.position.copy(origins[i]);
       rock.position.y += .118*Math.sin(time*.76+i);
       rock.position.x += .064*Math.cos(time*.52+i);
       water.displace(rock,.22,.98);
-      rock.rotation.y = i + time * (.045 + .012*(i%6));
-      rock.rotation.z = .4*i + time*.035;
+      rock.rotation.set(.19*Math.sin(time+i),.46*Math.sin(time*.52+i),.21*Math.cos(time*.74+i));
+      rock.material.opacity=.8+.2*Math.sin(time*2.1+i*1.5);
     });
-    for (const strand of thread.children) {
-      if (strand instanceof THREE.Mesh) strand.material.uniforms.strength.value = smoothstep(position, .92, 1.46);
+    if(opening.visible)fragments.forEach(({mesh,anchor},i)=>{
+      mesh.position.copy(anchor);
+      mesh.position.y+=.115*Math.sin(time*.61+i);
+      mesh.rotation.set(i+time*.083,i*1.63+time*.12,.41*i+time*.045);
+      water.displace(mesh,.25,1.06);
+    });
+    for(const ray of rays){
+      ray.uniforms.drift.value.copy(drift);
+      ray.uniforms.clock.value=time+travelTime;
+      ray.uniforms.scroll.value=motion;
+      ray.uniforms.strength.value=ray.uniforms.travel.value>10?1.08+dash*1.45:1;
+      ray.uniforms.flight.value=dash;
     }
-    star.rotation.z = -opening.rotation.z + .22 * position;
+    star.rotation.z = -opening.rotation.z;
     hot.material.opacity = .84 + .13 * Math.sin(time*2.8);
     forest.group.visible=position>1.32 && position<2.9;
-    relic.group.visible=position>1.35 && position<2.127;
-    forest.group.position.z=lerp(-26,-18,orbit);
-    forest.group.position.y=lerp(-1.36,-.74,orbit);
-    forest.group.rotation.y=-yaw;
-    relics.forEach(rock=>{rock.visible=orbit<.17;});
-    field.group.visible = portal.visible = position > 2.59 && position < 3.57;
+    // Match the carousel's pivot and keep the grass under the moving camera on exit.
+
+    forest.group.position.y=lerp(-1.36,-.74,Math.max(orbit,dive));
+    forest.group.rotation.y=yaw;
+    field.group.visible = portal.visible = position > 2.59 && position < 3.64;
     const tagOpacity = smoothstep(position,2.78,2.96)*(1-smoothstep(position,3.17,3.33));
     if (position >= 2.48 && position <= 3.52) canvas.parentElement?.style.setProperty("--tags",String(tagOpacity));
     forest.wind.value = field.wind.value = time+position*2;
-    if (forest.group.visible) {
-      forest.group.updateMatrixWorld();
-      relics.forEach((rock,i)=>{
-        rock.position.copy(relicOrigins[i]);
-        if (i<8) {
-          rock.rotation.x=time*.12+i;
-          rock.position.y+=.22*Math.sin(time*.72+i);
-        }
-        water.displace(rock,.2,.84);
-      });
-    }
-    relic.group.scale.setScalar(narrow ? .865 : 1.04);
-    relic.group.position.set(.095*Math.sin(time*.63),(narrow ? .74 : .33)+.09*Math.sin(time*.77),-26);
-    relic.group.rotation.set(-.1+.16*Math.cos(time*.53),.29*Math.sin(time*.64)+(position-2)*2.03,.08*Math.sin(time*.57));
-    if (relic.group.visible) relic.swing(time,calm ? 0 : clamp((position-last)/dt,-1,1));
-    water.displace(relic.group,.33,.68);
-    clip.play(!document.hidden && !calm && position>5.08 && position<5.93);
-    projection.play(!document.hidden && !calm && position>2.63 && position<3.48);
+    if (forest.group.visible) relic.swing(time,calm ? 0 : clamp((position-last)/dt,-1,1));
+
+    clip.play(!document.hidden && !calm && position>4.91 && position<5.95);
+    projection.play(!document.hidden && !calm && position>2.63 && position<3.57);
+    const through=smoothstep(position,3.12,3.5);
     portal.scale.setScalar(narrow ? .86 : 1);
     portal.position.set(0,(narrow ? .78 : .28)+.1*Math.sin(time*.83),-40);
     water.displace(portal,.31,.49);
-    portal.rotation.y = .26 + .27 * Math.sin(time*.51) + (position-3)*.52;
-    portal.rotation.z = -.24+.13*Math.sin(time*.29);
+    portal.position.x=lerp(portal.position.x,camera.position.x,through);
+    portal.position.y=lerp(portal.position.y,camera.position.y,through);
+    frameStones(portal.position,time,narrow,field.group.visible);
+    portal.rotation.y = (1-through)*(.26 + .27 * Math.sin(time*.51) + (position-3)*.52);
+    portal.rotation.z = (1-through)*(-.24+.13*Math.sin(time*.29));
+    portal.rotation.x=-.12*(1-through);
     if (position >= 2.5 && position <= 3.5 && (now-lastTag>32 || calm)) {
       camera.updateMatrixWorld();
       portal.updateMatrixWorld();
@@ -341,21 +412,26 @@ export function mountStage(
       });
       lastTag = now;
     }
-    const approach = smoothstep(position,3.47,3.87);
-    const depart = smoothstep(position,4.16,4.56);
-    album.visible=position>3.43 && position<4.56;
-    album.position.set(4.6*(1-approach)-5.7*depart,.49+.16*Math.sin(time*.77),-54-2*(1-approach));
-    album.rotation.set(.1*Math.sin(time*.47),1.51*(1-approach)-1.55*depart+.22*Math.sin(time*.68),.11*Math.cos(time*.56));
-    album.scale.setScalar(narrow ? Math.min(1,camera.aspect*1.91) : 1.16);
+    const approach = smoothstep(position,3.39,3.8);
+    const depart = smoothstep(position,4.36,4.61);
+    const beat=smoothstep(position,3.83,4.32);
+    album.visible=position>3.39 && position<4.61;
+    album.position.set(4.6*(1-approach)-5.7*depart+(narrow?0:1.15),(narrow?.56:-.51)+.16*Math.sin(time*.77),-54-2*(1-approach));
+    album.rotation.set(.1*Math.sin(time*.47),1.51*(1-approach)-1.55*depart+.22*Math.sin(time*.68)+.54*Math.sin(beat*Math.PI*2),.11*Math.cos(time*.56));
+    album.scale.setScalar((narrow ? Math.min(.79,camera.aspect*1.48) : 1.16)*(1+.12*Math.sin(beat*Math.PI)));
     water.displace(album,.39,1.39);
 
-    const focus=visit(position,time,calm);
+    const focus=visit(position,time,calm,dt);
     const breakout = smoothstep(position, 6, 6.42);
     const reach = smoothstep(position, 6.24, 6.57);
-    const flight = smoothstep(position, 6.36, 6.77);
-    shell.visible = position > 5.874 && breakout < 1;
+    const flight = smoothstep(position, 6.29, 6.57);
+    const eggDepth=camera.position.z+82;
+    const approachEgg=smoothstep(position,5.46,5.75);
+    const transmission=approachEgg*(1-.67*smoothstep(9,24,eggDepth));
+    shell.material.uniforms.transmission.value=transmission;
+    shell.visible=transmission>0 && breakout<1;
     halo.visible = shell.visible;
-    halo.material.opacity = smoothstep(position,5.875,5.962)*(.44+.16*Math.sin(time*2))*(1-breakout);
+    halo.material.opacity = transmission*(.44+.16*Math.sin(time*2))*(1-breakout);
     shell.material.uniforms.opening.value = breakout;
     shell.material.uniforms.shine.value = smoothstep(position, 5.76, 6.12);
     shell.rotation.y = time * .16 + breakout * .4;
@@ -363,59 +439,67 @@ export function mountStage(
     shell.position.set(0,.32+.083*Math.sin(time),-82);
     water.displace(shell,.3,.45*(1-breakout));
     tunnel.visible=dash>0 && !calm;
-    tunnel.material.uniforms.time.value=time+position*1.31;
+    tunnel.material.uniforms.time.value=time+travelTime*.68+position*3.9;
     tunnel.material.uniforms.intensity.value=dash;
     tunnel.material.uniforms.aspect.value=camera.aspect;
     const burst = Math.exp(-((position - 6.24) ** 2) / .003);
     pulse.position.set(0, .3, z - 3.8);
     pulse.material.opacity = .88 * burst;
 
-    artist.visible = position > 5.874;
+    skyTravel(time+travelTime*.52,position,camera.aspect,z);
+    const circle=calm?0:smoothstep(position,6.48,6.81);
+    const chaseDepth=(narrow?6.4:5.1)+2.55*thrust;
+    artist.visible = approachEgg>0;
     if (artist.visible) {
-      const pose = smoothstep(position, 5.87, 6.88);
-      for (const [bone,q] of basePose) bone.quaternion.copy(q);
-      mixer?.setTime(pose*clipLength*.999);
-      const stroke = time*1.8 + flight*11.4;
-      const drift = calm ? 0 : .22+.78*reach;
-      joints.forEach((bone,name)=>{
-        if (!basePose.has(bone)) basePose.set(bone,bone.quaternion.clone());
-        else basePose.get(bone)?.copy(bone.quaternion);
-        const sign=name.endsWith("L") ? 1 : -1;
-        if (name.startsWith("Shoulder")) {
-          bone.rotateZ(sign*drift*(.39*Math.sin(stroke)+.63*flight));
-          bone.rotateX(.37*drift*Math.cos(stroke));
-        } else if (name.startsWith("Elbow")) bone.rotateX(.33*drift*Math.sin(stroke-.75));
-        else if (name.startsWith("Wrist")) bone.rotateZ(.31*drift*Math.sin(stroke-1.13)*sign);
-        else if (name.startsWith("Hip")) bone.rotateX(.27*drift*Math.sin(stroke)*sign);
-        else if (name.startsWith("Knee")) bone.rotateX(.29*drift*Math.sin(stroke-.62)*sign);
-        else if (name==="Neck") bone.rotateY(.29*Math.sin(stroke*.58)*drift);
-        else if (name==="Torso") bone.rotateX(.11*Math.cos(stroke)*drift);
-      });
-      flightPose(joints,flight,time);
-      const turn = .84*(1-breakout)-.27*Math.sin(breakout*Math.PI)+.097*Math.sin(time*.8);
+      if(mixer&&emerge&&fly){
+        emerge.time=smoothstep(position,5.88,6.55)*emerge.getClip().duration*.999;
+        emerge.weight=1-flight;
+        fly.time=(time+travelTime*.12+flight*1.8)%fly.getClip().duration;
+        fly.weight=flight;
+        mixer.update(0);
+        // Keep the hair moving underwater while the scroll-controlled pose is held.
+        if(!calm){
+          const phase=time*2.42+position*4+water.flow.x*power;
+          for(const mesh of strandsInMotion){
+            const weights=mesh.morphTargetInfluences!;
+            weights[0]=Math.cos(phase);
+            weights[1]=Math.sin(phase);
+          }
+        }
+      }
+      const turn=lerp(.66*(1-breakout),Math.PI,smoothstep(position,6.205,6.487))+.075*Math.sin(time*.8);
       const glide=Math.sin(flight*Math.PI);
       const distance=8-(narrow ? 2.09 : 3.26)*reach-.25*glide+.72*flight;
       const end=smoothstep(position,6.72,7);
       artist.position.set(
         shell.position.x*(1-breakout)+camera.position.x*breakout+(narrow ? .43 : 1.26)*glide
-          +end*(narrow ? -.1 : 1.42)+.2*flight*Math.sin(time*.94),
+          +end*(narrow ? .14 : .94)+.2*flight*Math.sin(time*.94),
         shell.position.y*(1-breakout)+.13*breakout+.118*Math.sin(time*1.34)*breakout+(narrow ? .73 : .22)*end+.08*glide,
         lerp(-82,z-distance,breakout),
       );
-      artist.rotation.set(-.26+.32*reach+.925*flight+.046*flight*Math.sin(time*1.73),turn,
-        -.12+.16*glide+.135*Math.cos(time*1.08)*reach,"YXZ");
-      artist.scale.setScalar(1+.12*glide+.14*flight);
+      if(circle>0){
+        followThread(z-chaseDepth,dash);
+        const span=chaseDepth*Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
+        const radius=Math.min(span*.415,span*camera.aspect*.38);
+        guide.x+=radius*Math.cos(bank);
+        guide.y+=span*(narrow?.227:.306)*Math.sin(bank);
+        artist.position.lerp(guide,circle);
+      }
+      artist.rotation.set(-.26+.26*reach+.046*flight*Math.sin(time*1.73)+circle*.21*Math.cos(bank),
+        turn+circle*.24*Math.sin(bank),
+        -.12+.16*glide+.135*Math.cos(time*1.08)*reach+circle*(.58*Math.sin(bank)+.13*Math.sin(2*bank)),"YXZ");
+      artist.scale.setScalar(1+.08*glide-.2*flight+circle*(.065-.13*thrust));
       portraitLight.position.set(artist.position.x-.94,artist.position.y+1.87,artist.position.z+3.47);
-      portraitLight.intensity=25+burst*24+flight*8;
+      portraitLight.intensity=25*transmission+burst*24+flight*8;
     } else {
       portraitLight.intensity = 0;
     }
-    lensFX.uniforms.focus.value = lerp(lerp(focus,3.6,dive),3.3,reach);
-    lensFX.uniforms.speed.value = motion*.78;
+    lensFX.uniforms.focus.value = lerp(lerp(focus,2.55,dive),lerp(3.3,chaseDepth-.7,circle),reach);
+    lensFX.uniforms.speed.value = motion*.78+dash*(.22+.32*thrust);
     lensFX.uniforms.fade.value = 0;
     lensFX.uniforms.flare.value = calm ? 0 : flash*.84 + burst*.55;
     lensFX.draw(scene);
-    if (loaded >= 9 && !ready) {
+    if (loaded >= photos.length+1 && !ready) {
       ready = true;
       progress(100);
     }
@@ -431,7 +515,7 @@ export function mountStage(
     camera.fov = THREE.MathUtils.clamp(54 / Math.min(1,camera.aspect*1.82), 54, 73);
     camera.updateProjectionMatrix();
     sky.material.uniforms.aspect.value = camera.aspect;
-    renderer.setPixelRatio(quality * Math.min(1.6, window.devicePixelRatio, Math.sqrt((mobile ? 820000 : 1750000) / (width*height))));
+    renderer.setPixelRatio(quality * Math.min(1.45, window.devicePixelRatio, Math.sqrt((mobile ? 820000 : 1750000) / (width*height))));
     renderer.setSize(width,height,false);
     particles.material.uniforms.height.value = canvas.height;
     lensFX.resize();
@@ -443,7 +527,7 @@ export function mountStage(
     pointerY = .5 - event.clientY / window.innerHeight;
   }
   function visibility() {
-    if (document.hidden) { projection.play(false); clip.play(false); }
+    if (document.hidden) { projection.play(false); clip.play(false); playSky(false); }
     else schedule();
   }
   const entry = new MutationObserver(schedule);
@@ -457,7 +541,7 @@ export function mountStage(
   return {
     seek(value: number) {
       target = value;
-      if (!previous) position = target;
+      if (!previous) position = pursuit = target;
       schedule();
     },
     dispose() {
@@ -469,8 +553,13 @@ export function mountStage(
       document.removeEventListener("visibilitychange",visibility);
       reduced.removeEventListener("change",schedule);
       mixer?.stopAllAction();
+      artist.traverse(node=>{if(node instanceof THREE.SkinnedMesh)node.skeleton.dispose();});
       release(scene);
       water.dispose();
+      playSky(false);
+      footage.removeAttribute("src");
+      footage.load();
+      skyStream.dispose();
       clip.dispose();
       projection.dispose();
       lensFX.dispose();

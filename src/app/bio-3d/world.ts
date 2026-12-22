@@ -1,10 +1,10 @@
 import * as THREE from "three";
 import { ImprovedNoise } from "three/examples/jsm/math/ImprovedNoise.js";
 
-export function space() {
+export function space(footage:THREE.VideoTexture) {
   const sky = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
     depthTest: false, depthWrite: false,
-    uniforms: { time: { value: 0 }, green: { value: 0 }, aspect: { value: 1 }, light: { value: 0 }, fire: { value: 0 }, dusk: { value: 0 } },
+    uniforms: { footage:{value:footage}, veil:{value:0}, time: { value: 0 }, green: { value: 0 }, aspect: { value: 1 }, light: { value: 0 }, fire: { value: 0 }, dusk: { value: 0 } },
     vertexShader: `
       varying vec2 vUv;
       void main() {
@@ -14,7 +14,18 @@ export function space() {
     `,
     fragmentShader: `
       varying vec2 vUv;
+      uniform sampler2D footage;
+      uniform float veil;
       uniform float time, green, aspect, light, fire, dusk;
+      vec3 skyFilm(vec2 at,float blur){
+        vec2 d=blur*vec2(.5625,1.);
+        vec3 c=texture2D(footage,at).rgb*.25;
+        c+=.125*(texture2D(footage,at+vec2(d.x,0.)).rgb+texture2D(footage,at-vec2(d.x,0.)).rgb
+                +texture2D(footage,at+vec2(0.,d.y)).rgb+texture2D(footage,at-vec2(0.,d.y)).rgb);
+        c+=.0625*(texture2D(footage,at+d).rgb+texture2D(footage,at-d).rgb
+                 +texture2D(footage,at+vec2(d.x,-d.y)).rgb+texture2D(footage,at-vec2(d.x,-d.y)).rgb);
+        return c;
+      }
       float hash(vec2 p) {
         vec3 p3 = fract(vec3(p.xyx) * .1031);
         p3 += dot(p3, p3.yzx + 33.33);
@@ -54,6 +65,20 @@ export function space() {
         color += fire*horizon*vec3(.034,.28,1.05)*(.32+cloud*1.3);
         color += green*vec3(.013,.29,.32)*cloud*exp(-length(p-vec2(.17,.12))*4.);
         color=mix(color,vec3(.003,.013,.06),dusk);
+        // Composite only in the sky. All foreground geometry is drawn later.
+        if(veil>.001){
+          float wide=smoothstep(.78,1.38,aspect);
+          vec2 center=vec2(.5,mix(.726,.669,wide));
+          vec2 size=vec2(1.77778/aspect,1.)*mix(.505,.738,wide);
+          vec2 uv=.5+(vUv-center)/size;
+          float edge=length((uv-.5)*vec2(2.12,1.99));
+          float mist=(1.-smoothstep(.53,1.,edge+(cloud-.5)*.15));
+          if(mist>.001){
+            vec3 live=skyFilm(uv,.018*smoothstep(.33,.94,edge));
+            float alpha=veil*mist*(.78+.14*cloud);
+            color=mix(color,live*vec3(.88,1.,1.1)+color*.34,alpha);
+          }
+        }
         gl_FragColor=sRGBTransferEOTF(vec4(color,1.));
       }
     `,
@@ -89,24 +114,34 @@ export function beam(points: number[][], radius = .013, loop = false, taper = fa
   const curve = new THREE.CatmullRomCurve3(points.map(([x, y, z]) => new THREE.Vector3(x, y, z)), loop);
   for (const [scale, opacity, color] of [[1,1,0xd1fbff],[2,.92,0x63dcff],[4,.49,0x147bff],[8,.18,0x0a56ff],[19,.11,0x173fff],[36,.045,0x173fff]]) {
     const material = new THREE.ShaderMaterial({
-      uniforms: { tint: { value: new THREE.Color(color) }, power: { value: opacity }, strength: { value: 1 } },
+      uniforms: { tint: { value: new THREE.Color(color) }, power: { value: opacity }, strength: { value: 1 }, drift: {value:new THREE.Vector2()}, clock: {value:0}, flight:{value:0}, travel: {value:curve.getLength()}, scroll: {value:0} },
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
       vertexShader: `
-        varying float facing, depth;
+        varying float facing, depth, along;
+        uniform vec2 drift;
+        uniform float flight;
         void main() {
-          vec4 pos = modelViewMatrix * vec4(position, 1.);
+          vec3 point=position;
+          float tail=smoothstep(89.,107.,-point.z)*flight;
+          point.xy+=tail*drift;
+          vec4 pos = modelViewMatrix * vec4(point, 1.);
           facing = max(dot(normalize(normalMatrix * normal), normalize(-pos.xyz)),0.);
           depth = -pos.z;
+          along=uv.x;
           gl_Position = projectionMatrix * pos;
         }
       `,
       fragmentShader: `
         uniform vec3 tint;
-        uniform float power, strength;
-        varying float facing, depth;
+        uniform float power, strength, clock, travel, scroll, flight;
+        varying float facing, depth, along;
         void main() {
-          float falloff = smoothstep(.3, 3., depth) * (1. - smoothstep(9., 16., depth));
-          gl_FragColor = vec4(tint, power * strength * pow(facing, 4.) * falloff);
+          float falloff = smoothstep(.3, 3., depth) * (1. - smoothstep(9.+flight*8.,16.+flight*17.,depth));
+          float phase=fract((along*travel-clock*4.6)/8.);
+          float wave=exp(-pow(abs(phase-.68)*7.,2.));
+          float crest=exp(-pow(abs(phase-.6)*26.,2.));
+          float surge=.76+wave*1.85+crest*2.6+scroll*.84;
+          gl_FragColor=vec4(mix(tint,vec3(.38,.87,1.),crest*.46),power*strength*pow(facing,mix(4.,1.18,flight))*falloff*surge);
           #include <colorspace_fragment>
         }
       `,
@@ -154,7 +189,7 @@ export function crystal() {
   const material = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, side: THREE.DoubleSide,
     blending: THREE.AdditiveBlending,
-    uniforms: { opening: { value: 0 }, shine: { value: 0 } },
+    uniforms: { opening: { value: 0 }, shine: { value: 0 }, transmission: { value: 0 } },
     vertexShader: `
       attribute vec3 pivot, corner;
       uniform float opening;
@@ -183,7 +218,7 @@ export function crystal() {
     fragmentShader: `
       varying vec3 vCorner, vEye, vNormal;
       varying float seed;
-      uniform float opening, shine;
+      uniform float opening, shine, transmission;
       void main() {
         vec3 n = normalize(vNormal);
         vec3 eye = normalize(vEye);
@@ -197,7 +232,12 @@ export function crystal() {
         float light = .026 + 1.15*rim + .87*highlight + reflection*.16;
         light += crack*(.025+shine*.34)*(.16+1.6*seed*seed);
         float fade = (1. - smoothstep(.64,1.,opening)) * smoothstep(.3, 1.9, length(vEye));
-        gl_FragColor = vec4(col, light*fade);
+        // Additive glass bypasses the depth buffer. Extinguish its highlights
+        // in the mist while keeping a faint, diffuse silhouette at distance.
+        float haze=smoothstep(9.,22.,vEye.z);
+        col=mix(col,vec3(.16,.4,.86),haze);
+        light=mix(light,.055+.28*rim,haze);
+        gl_FragColor = vec4(col, light*fade*transmission);
         #include <colorspace_fragment>
       }
     `,
@@ -357,12 +397,12 @@ export function filaments() {
         float id=float(gl_InstanceID);
         float axis=step(7.5,id);
         float t=position.y*2.;
-        float length=mix(4.6,6.,axis);
+        float length=4.6;
         float s=t*length;
         float phase=id*2.4+time*(.48+.07*id)+s*3.;
         float arc=(.044+.113*abs(sin(id*3.7)))*sin(phase)*smoothstep(0.,.9,abs(s));
         arc+=.009*sin(phase*4.)+.012*sin(phase*8.)*sin(s*4.);
-        float taper=mix(1.-smoothstep(.2,1.,abs(t)),1.,axis);
+        float taper=1.-smoothstep(.2,1.,abs(t));
         vec3 q=vec3(s,taper*(arc+position.x*.013),.056*cos(phase)*taper);
         q.xy=mix(q.xy,q.yx,axis);
         vec4 v=modelViewMatrix*vec4(q,1.);

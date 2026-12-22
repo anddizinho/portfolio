@@ -1,8 +1,16 @@
-html:has(.xx-bio), body:has(.xx-bio) { background: #020716; }
+@font-face {
+  font-family: "Cinzel Decorative";
+  src: url("/sites/bio/fonts/cinzel-decorative-latin-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+
+html:has(.xx-bio), body:has(.xx-bio) { background: #020716; overscroll-behavior: none; touch-action:pan-y; }
 .xx-bio {
   --pad: clamp(18px, 3.2vw, 64px);
   --bottom: calc(18px + env(safe-area-inset-bottom));
   padding-bottom: 100dvh;
+  touch-action: pan-y; overscroll-behavior: none;
   color: #f7f3ef;
   font: 400 14px/1.35 "Arial", sans-serif;
   letter-spacing: -.02em;
@@ -53,8 +61,8 @@ html:has(.xx-bio) { scroll-behavior: smooth; }
   top: calc(max(20px, env(safe-area-inset-top)) + 58px);
   display: flex;
   flex-direction: column;
-  align-items: flex-end;
-  right: var(--pad);
+  align-items: flex-start;
+  left: var(--pad);
   font-size: clamp(12px,.98vw,15px);
 }
 .xx-bio nav a { color: #fff9; min-height: 26px; transition: color .3s; gap: 12px; }
@@ -63,9 +71,9 @@ html:has(.xx-bio) { scroll-behavior: smooth; }
 .xx-bio nav a[aria-current] span { text-shadow: 0 0 8px #008dff; color: #b4ebff; }
 .xx-meter {
   position: absolute;
-  right: var(--pad);
-  top: 45%;
-  height: 23%;
+  top: 0;
+  height: 100%;
+  left: 6px;
   width: 1px;
   background: #ffffff38;
 }
@@ -83,7 +91,15 @@ html:has(.xx-bio) { scroll-behavior: smooth; }
 .xx-eyebrow { display: flex; align-items: center; gap: 10px; font-size: 12px; color: #e6dede; margin-bottom: 16px; }
 .xx-eyebrow span { display: inline-flex; align-items: center; gap: 10px; }
 .xx-eyebrow span::after { content: ""; width: 44px; height: 1px; background: #ffffff50; }
-.xx-copy h1 { font-weight: 400; font-size: clamp(30px, 4vw, 68px); line-height: 1.02; letter-spacing: -.064em; text-wrap: balance; }
+.xx-copy h1 {
+  font: 400 clamp(28px, 3.45vw, 48px)/1.12 "Cinzel Decorative", Georgia, serif;
+  letter-spacing: -.02em;
+  text-wrap: balance;
+  filter: url("#xx-ink") url("#xx-water");
+}
+@media (prefers-reduced-motion: reduce) {
+  .xx-copy h1 { filter: url("#xx-ink"); }
+}
 .xx-copy p, .xx-mail { color: #f4edeb; font-size: clamp(16px, 1.36vw, 21px); line-height: 1.35; margin-top: 12px; max-width: 40ch; }
 .xx-socials { margin-top: 20px; display: flex; flex-wrap: wrap; gap: 12px 20px; font-size: 13px; }
 .xx-listen { margin-top: 16px; border-bottom: 1px solid #fff8; padding-bottom: 4px; }
@@ -97,7 +113,7 @@ html:has(.xx-bio) { scroll-behavior: smooth; }
   .xx-bio nav a { min-height: 22px; }
   .xx-screen footer a { padding: 0 12px; font-size: 12px; }
   .xx-copy { bottom: calc(var(--bottom) + 62px); width: 86vw; }
-  .xx-copy h1 { font-size: 8.4vw; max-width: 10em; }
+  .xx-copy h1 { font-size: 8.4vw; max-width: 100%; }
   .xx-copy p { max-width: 30ch; text-wrap: pretty; }
 }
 @media(max-height:540px) {
@@ -117,41 +133,6 @@ html:has(.xx-bio) { scroll-behavior: smooth; }
 }
 
 
-.xx-gate {
-  position: fixed;
-  inset: 0;
-  z-index: 5;
-  display: grid;
-  place-items: center;
-  background: #01040c;
-  color: #fff;
-}
-.xx-loading {
-  position: relative;
-  width: min(76vw, 500px);
-  display: flex;
-  justify-content: space-between;
-  padding-top: 16px;
-  border-top: 1px solid #102253;
-  font: 11px/1.2 monospace;
-  color: #ddd5d3;
-}
-.xx-loading i {
-  background: #d6f6ff;
-  box-shadow: 0 0 2px 1px #158aff, 0 0 14px 2px #005dff;
-  height: 1px;
-  position: absolute;
-  inset: -1px 0 auto;
-  transform-origin: left;
-  transition: transform .18s ease;
-}
-.xx-choice { text-align: center; animation: xx-in .45s both; }
-.xx-choice > svg { display: block; margin: 0 auto 16px; width: 28px; height: 28px; }
-.xx-choice p { margin: 0 16px 24px; color: #ddd; }
-.xx-choice div { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
-.xx-choice button { border-radius: 40px; border: 1px solid #ffffff64; font-size: 13px; padding: 14px 20px; }
-.xx-choice button:first-child { background: white; color: black; }
-.xx-choice button:hover { border-color: #fff; }
 .xx-screen:not([inert]) { animation: xx-enter .85s ease both; }
 @keyframes xx-enter { from { opacity: 0; } }
 .xx-tags span {
@@ -214,18 +195,60 @@ html:has(.xx-bio) { scroll-behavior: smooth; }
 
 
 .xx-anchors > div { height: 0; pointer-events: none; }
-.xx-screen[data-flight="true"] :is(header,nav,footer,.xx-meter) { opacity: 0; pointer-events: none; }
-.xx-screen[data-flight="true"] :is(header,nav,footer):focus-within { opacity: 1; }
+.xx-screen[data-flight="true"] :is(nav,footer,.xx-meter) { opacity: 0; pointer-events: none; }
+.xx-screen[data-flight="true"] :is(nav,footer):focus-within { opacity: 1; pointer-events:auto; }
+.xx-screen[data-flight="true"] header button {opacity:.8; width:44px;height:44px; justify-content:center; padding:0; font-size:17px;}
 .xx-screen :is(header,nav,footer,.xx-meter) { transition: opacity .28s; }
-.xx-photo-nav {
-  position: absolute; bottom: calc(var(--bottom) + 62px); left: 50%; transform: translateX(-50%);
-  display: flex; align-items: center; gap: 15px; color: #e3f6ff;
-  font-size: 12px; letter-spacing: .06em; font-variant-numeric: tabular-nums; white-space: nowrap;
-}
-.xx-photo-nav a { border:1px solid #c2e8ff57; border-radius:50%; background:#031223ab; font-size:17px; width:36px; height:36px; justify-content:center; }
 .xx-copy[data-chapter="6"] { text-shadow: 0 1px 12px #010714; }
 @media (max-width:600px) {
   .xx-copy[data-chapter="2"] h1 { font-size: min(7.4vw,33px); }
-  .xx-screen:has(.xx-photo-nav) nav a:not([aria-current]) { opacity:.44; }
-  .xx-screen:has(.xx-photo-nav) nav:hover a { opacity:1; }
+}
+
+
+.xx-copy[data-chapter="4"] h1 { font: 400 clamp(15px,4.75vw,32px)/1.55 "Cinzel Decorative",Arial,sans-serif; letter-spacing:.01em; overflow-wrap:anywhere; max-width:none; }
+.xx-screen footer svg { flex:none; }
+.xx-screen footer a:nth-child(2) svg:first-child { width:1.25em; height:1.25em; }
+@media(min-width:940px) { .xx-copy { width:min(40vw,34rem); } }
+@media(max-height:660px) { .xx-bio nav {top:16px;} }
+@media(max-height:520px) { .xx-bio nav { flex-direction:row;gap:12px; } .xx-bio nav a{font-size:0;gap:0;} .xx-bio nav a span{font-size:12px;} }
+
+@media(max-width:600px){ .xx-copy[data-chapter="4"] h1 {font-size:4.65vw;} }
+.xx-copy[data-chapter="4"] .xx-eyebrow { margin-bottom: 1.15rem; }
+
+.xx-copy[data-chapter="6"]::before {
+  content:""; position:absolute; inset:-22% -12% -28% -28%; z-index:-1; pointer-events:none;
+  background:radial-gradient(ellipse at 42% 53%,#010621a6,transparent 72%);
+}
+.xx-copy[data-chapter="6"] p {max-width:32ch;}
+@media(max-height:710px) and (max-width:600px) {
+  .xx-copy[data-chapter="1"] p,.xx-copy[data-chapter="2"] p,.xx-copy[data-chapter="3"] p {font-size:13px;line-height:1.3;}
+}
+
+/* Keep the development badge clear of the first touch target. */
+body:has(.xx-bio) nextjs-portal { display:none; }
+
+@media(max-width:600px) {
+  .xx-screen[data-wall="true"] nav {
+    top:max(12px,env(safe-area-inset-top)); flex-direction:row;
+    border-radius:24px; background:rgba(1,6,22,.56); padding:0 3px;
+  }
+  .xx-screen[data-wall="true"] nav a {
+    font-size:0; gap:0; width:clamp(29px,8.7vw,42px); height:39px; justify-content:center;
+  }
+  .xx-screen[data-wall="true"] nav a span {font-size:11px;}
+  .xx-screen[data-wall="true"] nav a[aria-current] span {font-weight:bold; color:#fff;}
+  .xx-screen[data-wall="true"] header {top:max(14px,env(safe-area-inset-top));}
+}
+
+
+.xx-word { white-space:nowrap; }
+.xx-glyph {position:relative;}
+.xx-glyph::after {
+  content:attr(data-marks); position:absolute; top:-.025em; left:50%;
+  font:normal 1em/1 Arial,sans-serif;
+  pointer-events:none; user-select:none;
+}
+.xx-copy:not([data-chapter="4"]) h1 { line-height:1.31; }
+@media (forced-colors:active) {
+  .xx-glyph::after {content:none}
 }

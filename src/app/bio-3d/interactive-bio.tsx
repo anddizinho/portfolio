@@ -4,7 +4,7 @@ import { ArrowDown, ArrowUpRight, AudioLines, VolumeX } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { soundtrack } from "./audio";
 import { chapterAt, chapters, photoAt, photos, projectAt, stops } from "./timeline";
-import { currentBio, defaultBio, defaultMediaKit, type BioData } from "../bio-data";
+import { currentBio, defaultMediaKit, type BioData } from "../bio-data";
 import published from "../published-bio.json";
 import { readPage } from "../site-data";
 import Image from "../site-image";
@@ -13,13 +13,47 @@ import { sitePath } from "../site-path";
 const external = { target: "_blank", rel: "noopener noreferrer" };
 
 
+// Borrow the set's combining marks without changing the selectable words.
+const ornaments = ["͉ͮ","̬ͫ","̩̔","͈͐ͮ","̥ͥ","͕ͫ","̟","͙ͬ","̗ͥ","̫ͫ","͎͂","̠͓ͦ","̲͊"];
+function MarkedTitle({text}:{text:string}){
+  return text.split(/(\s+)/).map((word,i)=>{
+    if(!word.trim())return word;
+    const letters=Array.from(word,(letter,j)=>{
+      if(!/[a-z]/i.test(letter)||(i+j)%3===1)return letter;
+      const marks=ornaments[(i*3+j)%ornaments.length];
+      return <span key={j} className="xx-glyph" data-marks={"\u200b"+marks}>{letter}</span>;
+    });
+    return <span className="xx-word" key={i}>{letters}</span>;
+  });
+}
+
+function TitleTexture() {
+  return <svg style={{position:"absolute",pointerEvents:"none"}} aria-hidden="true" width="0" height="0">
+    <defs><filter id="xx-ink" x="-10%" y="-35%" width="120%" height="170%" colorInterpolationFilters="sRGB">
+      <feMorphology in="SourceGraphic" operator="dilate" radius=".65" result="spread" />
+      <feTurbulence type="fractalNoise" baseFrequency=".18 .38" numOctaves="2" seed="12" result="grain" />
+      <feDisplacementMap in="spread" in2="grain" scale="3.5" xChannelSelector="R" yChannelSelector="G" result="blots" />
+      <feColorMatrix in="grain" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 12 -6" result="speckles" />
+      <feComposite in="blots" in2="speckles" operator="in" result="extraInk" />
+      <feMerge><feMergeNode in="extraInk" /><feMergeNode in="SourceGraphic" /></feMerge>
+    </filter>
+    <filter id="xx-water" x="-20%" y="-40%" width="140%" height="180%" colorInterpolationFilters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency=".016 .044" numOctaves="2" seed="5" result="water">
+        <animate attributeName="baseFrequency" values=".016 .044;.021 .055;.016 .044" dur="13s" repeatCount="indefinite" />
+      </feTurbulence>
+      <feDisplacementMap in="SourceGraphic" in2="water" scale="3" xChannelSelector="R" yChannelSelector="G">
+        <animate attributeName="scale" values="2;4;2" dur="10s" repeatCount="indefinite" />
+      </feDisplacementMap>
+    </filter></defs>
+  </svg>;
+}
+
 export function InteractiveBio() {
   const [bio, setBio] = useState(() => currentBio(published as BioData));
   const [active, setActive] = useState(0);
   const [work, setWork] = useState(-1);
   const [area, setArea] = useState(-1);
   const [loaded, setLoaded] = useState(0);
-  const [entered, setEntered] = useState(false);
   const [flat, setFlat] = useState(false);
   const [sound, setSound] = useState(false);
   const [audioError, setAudioError] = useState(false);
@@ -45,7 +79,7 @@ export function InteractiveBio() {
     if (!element || !page) return;
     let cancelled = false;
     let scene: ReturnType<typeof import("./stage").mountStage> | undefined;
-    let lastChapter = -1;
+    let lastChapter = -2;
     let lastWork = -2;
     let lastArea = -2;
     function update(step: number, dt: number) {
@@ -75,8 +109,11 @@ export function InteractiveBio() {
       page.style.setProperty("--progress", String(Math.min(1,y/offsets[stops.length])));
       if (scene) scene.seek(step);
       else update(step, .1);
-      if (element?.parentElement?.inert && (step > .02 || window.location.hash.startsWith("#capitulo-"))) setEntered(true);
     }
+    const blockZoom = (event: Event) => event.preventDefault();
+    const pinch = (event: TouchEvent) => { if (event.touches.length>1 && event.cancelable) event.preventDefault(); };
+    document.addEventListener("gesturestart",blockZoom,{passive:false});
+    page.addEventListener("touchmove",pinch,{passive:false});
     const timeout = window.setTimeout(() => setLoaded(100), 12000);
     window.addEventListener("scroll", scroll, { passive: true });
     window.addEventListener("resize", measure);
@@ -96,6 +133,8 @@ export function InteractiveBio() {
       scroll();
     });
     return () => {
+      document.removeEventListener("gesturestart",blockZoom);
+      page?.removeEventListener("touchmove",pinch);
       clearTimeout(timeout);
       cancelled = true;
       scene?.dispose();
@@ -105,7 +144,6 @@ export function InteractiveBio() {
   }, [cover,clip]);
 
   async function toggle(value: boolean) {
-    setEntered(true);
     setAudioError(false);
     setSound(value);
     if (!value && !audio.current) return;
@@ -126,68 +164,54 @@ export function InteractiveBio() {
   }, []);
 
   const contact = bio.whatsapp || (bio.email && `mailto:${bio.email}`);
-  const kit = bio.mediaKitUrl || defaultBio.mediaKitUrl;
-  const title = release?.id === "funk-x-tech" ? "Funk x Tech Remaster" : release?.title;
+  const kit = sitePath("/bio/completa/")+"#media-kit";
+  const title = release?.title || "Funk x Tech Remaster";
   const poster = "/sites/bio/motion-poster.webp";
   const project = [
-    ["Drag: A Arte da Resistência","Em 2019, participei do segundo episódio da série da CARAS Brasil sobre fazer drag no Brasil.","Assistir ao episódio"],
-    ["Caps Drag Show","Fui uma das quatro artistas selecionadas para a sexta edição do concurso do Carlos Capslock, em 2023.","Ler na Revista Fórum"],
-    ["Falas de Orgulho","Na Parada de São Paulo de 2024, participei da ação da Globo que levou histórias LGBTQIA+ às ruas.","Conhecer o projeto"],
+    ["Drag: A Arte da Resistência","Ao longo de toda a série documental da CARAS Brasil, a câmera acompanha Xandrielly e a Haus of Xandon. A trajetória da família drag se entrelaça com as histórias de Pabllo Vittar, Gloria Groove, Aretuza Lovi, Lorelay Fox e Lia Clark.","Ver episódio na CARAS"],
+    ["Falas de Orgulho","Na Parada de São Paulo de 2024, Xandrielly participou de Falas de Orgulho, ação da Globo que levou às ruas histórias da comunidade LGBTQIA+.","Conhecer o projeto"],
+    ["Capslock e Katwalk","Em São Paulo, Xandrielly venceu a sexta edição do Caps Drag Show, da Carlos Capslock, em 2023. Na Katwalk, conquistou o título de The Best Drag.","Ler sobre o Caps Drag Show"],
   ][area];
-  const projectLink = defaultMediaKit.press[area]?.url;
+  const projectLink = defaultMediaKit.press[[0,2,1][area]]?.url;
   const fallback = flat && active >= 0 ? [
-    poster, "/sites/bio/press/photo-4.jpg", "/sites/bio/press/photo-1.jpg",
-    "/sites/bio/press/photo-5.jpg", cover, `/sites/bio/press/photo-${photos[Math.max(0,work)] ?? 1}.jpg`,
+    poster, "/sites/bio/press/photo-4.jpg", "/sites/bio/press/photo-3.jpg",
+    "/sites/bio/press/photo-5.jpg", cover, work===photos.length ? cover : `/sites/bio/press/photo-${photos[Math.max(0,work)] ?? 1}.jpg`,
     poster,
   ][active] : poster;
   const copy = [
-    [bio.name, "Drag queen, DJ, performer e apresentadora."],
-    ["Eu sou Xandrielly", "Na cabine, misturo funk brasileiro e música eletrônica. No palco, dou corpo a essa mistura com maquiagem, figurino e movimento. Sou também mother da Haus of Xandon, onde compartilho a experiência de criar em drag."],
-    project ?? ["De Aracaju a São Paulo", "Sou de Aracaju, Sergipe, e hoje vivo em São Paulo. Em 2018, levei minha drag à Pós-Parada LGBT+ da Anhembi Morumbi. Desde então, minha trajetória passou pelo palco, pelo documentário e pela TV."],
-    ["Na pele, no palco", "Uma apresentação começa bem antes de eu subir no palco. Escolho a música, desenho o rosto e penso em como cada peça do figurino vai se mover comigo. Também apresento festas e eventos."],
-    [title || "DJ set", "Em 23 minutos, misturo o tamborzão do funk com a batida eletrônica. É o set que você ouve aqui."],
-    ["Outras peles", "Entre o camarim, o estúdio e a pista, cada montação revela uma outra Xandrielly."],
-    ["Vamos criar juntas?", "DJ sets, performances drag e apresentação de eventos."],
+    [bio.name, "Drag queen, DJ, performer e apresentadora de Aracaju. Funk brasileiro, techno e fantasia queer entre a pista e o palco."],
+    ["O corpo em disputa", "Xandrielly Xandon cria personagens que se apropriam dos símbolos usados para condenar corpos LGBTQIA+. O que já foi estigma vira figurino, gesto e provocação política. Na cabine, a mother da Haus of Xandon cruza o tamborzão do funk brasileiro com o pulso do techno."],
+    project ?? ["De Aracaju a São Paulo", "Em Aracaju, Xandrielly descobriu a arte drag nos shows de Danny Cowlt e Stripperella Über. Depois, viu Alaska Thunderfuck em RuPaul’s Drag Race. Começou a se montar em 2018, ano em que participou da Pós-Parada LGBT+ da Anhembi Morumbi, em São Paulo. Em 2019, vieram a Haus of Xandon e o documentário da CARAS Brasil."],
+    ["Das redes ao palco", "As personagens de Xandrielly saem das redes e ganham o palco. Como performer, DJ e apresentadora, passou pelo Realness Festival e por festas como Baile da Sasha, Minhoqueens e Move Nite. Sua trajetória liga Aracaju a palcos de São Paulo, Rio de Janeiro, Vitória, Palmas e Florianópolis."],
+    [title, "Xandrielly mistura funk brasileiro e techno em um set que vai de MC Carol, Irmãs de Pau e Lia Clark ao pop de Charli XCX e Britney Spears."],
+    ["Outras peles", "Nas montações de Xandrielly, a diva pop e a criatura de filme de terror cabem no mesmo corpo."],
+    ["Vamos criar uma experiência?", "DJ sets, performances drag e apresentação de eventos."],
   ];
 
   return <main className="xx-bio" ref={root} id="inicio">
+    <TitleTexture />
     <div className="xx-anchors" aria-hidden="true">
       {stops.map(stop => <div key={stop.id} style={{ paddingTop: `${stop.length}svh` }}><div id={stop.id} /></div>)}
     </div>
-    {!entered && <div className="xx-gate">
-      {loaded < 100 ? <div className="xx-loading" role="progressbar" aria-label="Carregando cena" aria-valuenow={loaded}>
-        <i style={{ transform: `scaleX(${loaded / 100})` }} />
-        <span>Carregando</span><span>{String(loaded).padStart(3, "0")}</span>
-      </div> : <div className="xx-choice">
-        <AudioLines aria-hidden="true" />
-        <p>Para ouvir cada detalhe, use fones de ouvido.</p>
-        <div>
-          <button onClick={() => toggle(true)}>Entrar com som</button>
-          <button onClick={() => toggle(false)}>Entrar sem som</button>
-        </div>
-      </div>}
-    </div>}
-    <div className="xx-screen" inert={!entered} data-flight={active === -1}>
-      <Image className="xx-fallback" alt="" src={fallback} fill priority />
+    <div className="xx-screen" aria-busy={loaded<100} data-flight={active === -1} data-wall={active===5 && work>=0}>
+      {flat && <Image className="xx-fallback" alt="" src={fallback} fill priority />}
       <canvas aria-hidden="true" ref={canvas} />
       <header>
-        <button type="button" aria-pressed={sound} onClick={() => toggle(!sound)}>
-          {sound ? <AudioLines /> : <VolumeX />} Som <span>{audioError ? "indisponível" : sound ? "on" : "off"}</span>
+        <button type="button" aria-label={sound ? "Desativar som" : "Ativar som"} aria-pressed={sound} onClick={() => toggle(!sound)}>
+          {sound ? <AudioLines /> : <VolumeX />} {active!==-1 && <>Som <span>{audioError ? "indisponível" : sound ? "on" : "off"}</span></>}
         </button>
       </header>
       <nav aria-label="Capítulos">
         {chapters.map((label, index) => <a key={label} href={`#capitulo-${index + 1}`}
-          aria-current={active === index + 1 ? "step" : undefined}><span>0{index + 1}</span>{label}</a>)}
+          aria-label={label} aria-current={active === index + 1 ? "step" : undefined}><span>0{index + 1}</span>{label}</a>)}
       </nav>
       <div className="xx-meter" aria-hidden="true"><i /></div>
       {active === 3 && !flat && <div className="xx-tags" aria-hidden="true"><span>Drag</span><span>Performance</span><span>Host</span></div>}
-      {active === 5 && work >= 0 ? <div className="xx-photo-nav">
-        <a href={work ? "#foto-"+work : "#cartas"} aria-label="Anterior">←</a>
-        <span aria-live="polite">{work===7 ? "Vídeo" : "Foto 0"+(work+1)+" / 07"}</span>
-        <a href={work===7 ? "#casca" : work===6 ? "#filme" : "#foto-"+(work+2)} aria-label="Seguinte">→</a>
-      </div> : active >= 0 && <section className="xx-copy" key={active+"-"+area} data-chapter={active} aria-live="polite">
+      {active >= 0 && !(active === 5 && work >= 0) && <section className="xx-copy" key={active+"-"+area} data-chapter={active} aria-live="polite">
         {active > 0 && <div className="xx-eyebrow"><span>0{active}</span>{chapters[active - 1]}{area>=0 && " · Projeto 0"+(area+1)+" / 03"}</div>}
-        <h1>{copy[active][0]}</h1>
+        <h1 aria-label={active===4 && release?.id==="funk-x-tech" ? "Funk x Tech Remaster" : copy[active][0]}>
+          {active===4 ? title : <MarkedTitle text={copy[active][0]} />}
+        </h1>
         {active === 6 ? <>
           <p>{copy[active][1]}</p>
           {bio.email && <a className="xx-mail" href={`mailto:${bio.email}`}>{bio.email} <ArrowUpRight /></a>}
@@ -196,12 +220,11 @@ export function InteractiveBio() {
         </> : <p>{copy[active][1]}</p>}
         {project && projectLink && <a className="xx-listen" href={projectLink} {...external}>{project[2]} <ArrowUpRight /></a>}
         {active === 4 && release?.href && <a className="xx-listen" href={sitePath(release.href)} {...external}>{release.linkText || "Ouvir set"} <ArrowUpRight /></a>}
-        {(active === 3 || active === 5) && kit && <a className="xx-listen" href={sitePath(kit)} {...external}>Media kit <ArrowUpRight /></a>}
       </section>}
       <footer>
-        <a href={active === chapters.length ? "#inicio" : active === 2 && area<2 ? "#projeto-"+(area+2) : active===5 ? "#foto-1" : active<0 ? "#capitulo-6" : `#capitulo-${active + 1}`} aria-label={active === chapters.length ? "Voltar ao início" : "Próximo capítulo"}><ArrowDown /></a>
-        {contact && <a href={contact} {...external}>Contratar <ArrowUpRight /></a>}
-        <a href={sitePath("/bio/completa/")}>Bio completa <ArrowUpRight /></a>
+        <a href={active === chapters.length ? "#inicio" : active === 2 && area<2 ? "#projeto-"+(area+2) : active===5 ? work>=0 ? "#casca" : "#foto-1" : active<0 ? "#capitulo-6" : `#capitulo-${active + 1}`} aria-label={active === chapters.length ? "Voltar ao início" : "Próximo capítulo"}><ArrowDown /></a>
+        {contact && <a href={contact} {...external}>{bio.whatsapp && <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fillRule="evenodd" d="M12 1a11 11 0 0 0-9.6 16.4L1 23l5.8-1.5A11 11 0 1 0 12 1Zm0 2a9 9 0 1 1-4.7 16.7l-3.5.9.9-3.5A9 9 0 0 1 12 3Zm-4 4q1-.5 1.5.5l1 2.3q.2.5-1 1.6 1.2 2.5 3.8 3.4l1.3-1.5 3 1.4q.5.3 0 1.5c-1.4 3.6-7.6.2-9.8-3C6 10.9 5.9 8.3 8 7Z"/></svg>} Contratar <ArrowUpRight /></a>}
+        <a href={kit}>Media kit <ArrowUpRight /></a>
       </footer>
     </div>
   </main>;

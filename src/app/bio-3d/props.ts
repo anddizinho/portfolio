@@ -1,3 +1,4 @@
+import { inscription } from "./sigils";
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { ImprovedNoise } from "three/examples/jsm/math/ImprovedNoise.js";
@@ -80,6 +81,14 @@ export function gateway(map: THREE.Texture) {
     const end = new THREE.Mesh(bar,metal);
     end.position.y = sign*2.21;
     gate.add(post,end);
+    for(const side of [-1,1]){
+      for(let n=0;n<3;n++){
+        const blade=new THREE.Mesh(new THREE.ConeGeometry(.12-.019*n,.98-.19*n,5),metal);
+        blade.position.set(sign*(1.26+.105*n),side*(2.43-.09*n),0);
+        blade.rotation.z=(side<0?Math.PI:0)-sign*side*.37*n;
+        gate.add(blade);
+      }
+    }
     for (const side of [-1,1]) {
       const trim = new THREE.Mesh(new THREE.BoxGeometry(.016,4.54,.018),light);
       trim.position.set(sign*1.26 + side*.078,0,.164);
@@ -100,7 +109,7 @@ export function gateway(map: THREE.Texture) {
   return gate;
 }
 
-export function display(texture: THREE.Texture, aspect: number, movie?: THREE.MeshBasicMaterial) {
+export function display(texture: THREE.Texture, aspect: number, index:number, movie?: THREE.MeshBasicMaterial) {
   const group = new THREE.Group();
   const height = 3.74, width = height*aspect;
   function curve(w: number,h: number) {
@@ -120,7 +129,10 @@ export function display(texture: THREE.Texture, aspect: number, movie?: THREE.Me
     map: texture, transparent: false, fog: false, side: THREE.DoubleSide,
   }));
   art.position.z = .024;
-  group.add(rim,edge,art);
+  const tarot=new THREE.Mesh(curve(width+.064,height+.064),new THREE.MeshBasicMaterial({map:inscription(index,true),fog:false}));
+  tarot.rotation.y=Math.PI;
+  tarot.position.z=-.04;
+  group.add(rim,edge,art,tarot);
   return group;
 }
 
@@ -218,6 +230,12 @@ export function rosary(map: THREE.Texture) {
     const stud = new THREE.Mesh(new THREE.OctahedronGeometry(.115),silverMetal);
     stud.position.set(x,y,.031);
     pendant.add(stud);
+  }
+  for(const [x,y] of [[0,.916],[0,-.385],[.445,0],[-.445,0]]){
+    const tip=new THREE.Mesh(new THREE.ConeGeometry(.107,.39,5),silverMetal);
+    tip.position.set(x+Math.sign(x)*.135,y+Math.sign(y)*.135,0);
+    tip.rotation.z=-Math.atan2(x,y);
+    pendant.add(tip);
   }
   group.add(pendant);
   return {group,swing};

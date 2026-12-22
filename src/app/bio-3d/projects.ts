@@ -1,60 +1,33 @@
+import type { current } from "./current";
 import * as THREE from "three";
-import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { flare } from "./world";
 import { silver } from "./props";
 
-function block(w:number,h:number,d:number,material:THREE.Material, radius=.04) {
-  return new THREE.Mesh(new RoundedBoxGeometry(w,h,d,3,radius),material);
-}
+const {smoothstep}=THREE.MathUtils;
 
-function slate() {
-  const group=new THREE.Group();
-  const ink=new THREE.MeshStandardMaterial({color:0x141a31,roughness:.43});
-  const white=new THREE.MeshStandardMaterial({color:0xe5faff});
-  const body=block(3.36,2.29,.22,ink,.08);
-  body.position.y=-.31;
-  group.add(body);
-  const canvas=document.createElement("canvas");
-  canvas.width=1024;
-  canvas.height=610;
-  const pen=canvas.getContext("2d")!;
-  pen.fillStyle="#081528";
-  pen.fillRect(0,0,1024,610);
-  pen.fillStyle="#ccf7ff";
-  pen.font="bold 55px monospace";
-  pen.fillText("CARAS BRASIL   /   2019",52,84);
-  pen.fillRect(50,117,924,4);
-  pen.font="bold 189px Arial";
-  pen.fillText("DRAG",43,308);
-  pen.font="bold 66px Arial";
-  pen.fillText("A ARTE DA RESISTÊNCIA",49,403,920);
-  pen.fillRect(50,452,924,4);
-  pen.font="bold 48px monospace";
-  pen.fillText("EP. 02    /    XANDRIELLY XANDON",50,545,916);
-  const map=new THREE.CanvasTexture(canvas);
-  map.colorSpace=THREE.SRGBColorSpace;
-  const title=new THREE.Mesh(new THREE.PlaneGeometry(3.19,1.9),new THREE.MeshBasicMaterial({map,fog:false}));
-  title.position.set(0,-.37,.115);
-  group.add(title);
-  const hinge=new THREE.Group();
-  for(const rail of [group,hinge]) {
-    const bar=block(3.42,.325,.25,ink);
-    bar.position.set(rail===group ? 0 : 1.55,rail===group ? .88 : 0,.016);
-    rail.add(bar);
-    for(let j=0;j<7;j++){
-      const stripe=block(.22,.334,.008,white,.004);
-      stripe.position.set(bar.position.x-1.42+j*.478,bar.position.y,.149);
-      stripe.rotation.z=rail===group ? -.48 : .48;
-      rail.add(stripe);
+function eye(glow:THREE.Texture){
+  const group=new THREE.Group(),metal=silver(),ice=silver(true);
+  for(const sign of [-1,1]){
+    const points=[];
+    for(let i=0;i<=36;i++){
+      const t=i*Math.PI/36;
+      points.push(new THREE.Vector3(1.78*Math.cos(t),sign*.78*Math.sin(t)**1.55,.28*Math.sin(t)));
+    }
+    group.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points),48,.083,7),metal));
+    for(let j=1;j<12;j++){
+      const a=j*Math.PI/12, blade=new THREE.Mesh(new THREE.ConeGeometry(.105,.46+.59*Math.sin(a)**6,5),metal);
+      blade.position.set(1.9*Math.cos(a),sign*(.78*Math.sin(a)**1.55+.24),0);
+      blade.rotation.z=-sign*.95*Math.cos(a)+(sign<0?Math.PI:0);
+      group.add(blade);
     }
   }
-  hinge.position.set(-1.55,1.23,0);
-  const bolt=new THREE.Mesh(new THREE.CylinderGeometry(.129,.129,.09,24),silver());
-  bolt.rotation.x=Math.PI/2;
-  bolt.position.z=.17;
-  hinge.add(bolt);
-  group.add(hinge);
-  return {group,hinge};
+  const iris=new THREE.Mesh(new THREE.SphereGeometry(.69,40,24),ice);
+  const slit=new THREE.Mesh(new THREE.OctahedronGeometry(1),new THREE.MeshBasicMaterial({color:0x01041b}));
+  slit.scale.set(.138,.56,.13);slit.position.z=.703;
+  const glint=flare(glow,0x9bfdff,.61,.53,1);glint.position.set(.15,.24,.86);
+  const rim=new THREE.Mesh(new THREE.TorusGeometry(.7,.035,10,64),metal);
+  group.add(iris,slit,glint,rim);
+  return group;
 }
 
 function crown(glow: THREE.Texture) {
@@ -70,10 +43,10 @@ function crown(glow: THREE.Texture) {
     ring.rotation.x=Math.PI/2;
     group.add(ring);
   }
-  for(let i=0;i<10;i++) {
+  for(let i=0;i<16;i++) {
     const tine=new THREE.Group();
-    tine.rotation.y=i*Math.PI/5;
-    const peak=i%2 ? .56 : 1.12;
+    tine.rotation.y=i*Math.PI/8;
+    const peak=i%2 ? .55 : 1.34+.24*Math.cos(i*1.57);
     const spine=new THREE.Mesh(new THREE.OctahedronGeometry(1),jewel);
     spine.position.set(0,peak*.28,1.51);
     spine.scale.set(.204,.49+peak*.25,.13);
@@ -87,69 +60,97 @@ function crown(glow: THREE.Texture) {
       ]);
       tine.add(new THREE.Mesh(new THREE.TubeGeometry(path,15,.056,7,false),metal));
     }
-    const pearl=new THREE.Mesh(new THREE.SphereGeometry(.111,14,10),metal);
-    pearl.position.set(0,peak,1.62);
+    const pearl=new THREE.Mesh(new THREE.ConeGeometry(.104,.68,6),metal);
+    pearl.position.set(0,peak+.26,1.7); pearl.rotation.x=.32;
     const light=flare(glow,0x44ddff,.76,.55,.88);
     light.position.copy(pearl.position);
     tine.add(light,pearl);
+    for(const sign of [-1,1]){
+      const thorn=new THREE.Mesh(new THREE.ConeGeometry(.09,.68,5),metal);
+      thorn.position.set(.166*sign,.1,1.64);thorn.rotation.set(.54,0,-.45*sign);
+      tine.add(thorn);
+    }
     group.add(tine);
   }
   return group;
 }
 
-function television(picture: THREE.Texture) {
-  const tv=new THREE.Group();
-  const metal=silver();
-  const black=new THREE.MeshStandardMaterial({color:0x101329,roughness:.45});
-  tv.add(block(3.44,2.48,1.19,metal,.25));
-  const face=block(3.27,2.32,.22,black,.19);
-  face.position.z=.57;
-  tv.add(face);
-  const panel=new THREE.PlaneGeometry(2.43,1.92,36,30);
-  const pos=panel.attributes.position;
-  for(let i=0;i<pos.count;i++){
-    const x=pos.getX(i)/1.216, y=pos.getY(i)/.96;
-    pos.setZ(i,.18*(1-x*x)*(1-y*y));
+
+function voice(glow:THREE.Texture){
+  const group=new THREE.Group(),metal=silver(),blue=silver(true);
+  const head=new THREE.Mesh(new THREE.CapsuleGeometry(.54,.89,10,30),blue);
+  head.position.y=.45;
+  group.add(head);
+  for(let i=-5;i<=5;i++){
+    const rib=new THREE.Mesh(new THREE.TorusGeometry(.55-.021*Math.max(0,Math.abs(i)-3)**2,.045,7,48),metal);
+    rib.position.y=.45+i*.147;rib.rotation.x=Math.PI/2;group.add(rib);
   }
-  const screen=new THREE.Mesh(panel,new THREE.MeshBasicMaterial({map:picture,fog:false}));
-  screen.position.set(-.248,0,.70);
-  tv.add(screen);
-  for (const sign of [-1,1]) {
-    const knob=new THREE.Mesh(new THREE.CylinderGeometry(.166,.17,.09,30),metal);
-    knob.position.set(1.29,sign*.24+.51,.75);
-    knob.rotation.x=Math.PI/2;
-    const wire=new THREE.Mesh(new THREE.CylinderGeometry(.018,.026,1.36,8),metal);
-    wire.position.set(.4*sign,1.76,0);
-    wire.rotation.z=-.68*sign;
-    tv.add(wire,knob);
+  const bow=new THREE.Mesh(new THREE.TorusGeometry(.84,.062,8,48,Math.PI),metal);
+  bow.rotation.z=Math.PI;bow.position.y=.13;group.add(bow);
+  const spike=new THREE.Mesh(new THREE.ConeGeometry(.165,1.24,6),metal);
+  spike.rotation.z=Math.PI;spike.position.y=-1.25;group.add(spike);
+  for(const s of [-1,1]){
+    const fin=new THREE.Mesh(new THREE.ConeGeometry(.12,1.55,6),metal);
+    fin.position.set(.84*s,.77,0);group.add(fin);
+    for(let i=0;i<5;i++){
+      const wave=new THREE.Mesh(new THREE.OctahedronGeometry(),blue);
+      wave.position.set(s*(1.09+i*.19),.35,0);
+      wave.scale.set(.063,[.4,.79,.47,.29,.13][i],.07);group.add(wave);
+    }
+    const star=flare(glow,0x73ddff,1,.4,.9);star.position.set(s*.84,.14,.15);group.add(star);
   }
-  for (let i=0;i<9;i++) {
-    const vent=block(.347,.031,.066,metal);
-    vent.position.set(1.29,-.94+i*.099,.69);
-    tv.add(vent);
-  }
-  return tv;
+  return group;
+}
+// Give each station its own field of debris. The stones travel with the
+// station, independently of its tilt, and continue to react to the pointer.
+export function stoneField(scene:THREE.Scene,stones:THREE.BufferGeometry[],material:THREE.Material,water:ReturnType<typeof current>,seed:number){
+  const rocks=Array.from({length:16},(_,i)=>{
+    const rock=new THREE.Mesh(stones[(seed+i)%stones.length],material);
+    scene.add(rock);
+    return rock;
+  });
+  return (anchor:THREE.Vector3,time:number,narrow:boolean,active:boolean)=>{
+    rocks.forEach((rock,i)=>{
+      rock.visible=active;
+      if(!active)return;
+      const n=seed*7+i, side=i%2?1:-1, low=i>=10;
+      const row=Math.floor(i/2);
+      const size=(narrow?.72:1)*(.14+.29*(.5+.5*Math.sin(n*4.77)));
+      rock.scale.set(size*1.17,size,size*.89);
+      rock.position.set(
+        anchor.x+side*((narrow?1.76:3.05)+(narrow?.36:1.48)*(1+Math.sin(n*2.16))+.12*Math.sin(time*.56+n)),
+        low ? -.55+.13*Math.cos(n) : anchor.y-.77+row*.92+.35*Math.sin(n*2.47)+.16*Math.sin(time*.7+n),
+        anchor.z-1.14+1.57*Math.cos(n*3.97)+.18*Math.sin(time*.6+n)
+      );
+      rock.rotation.set(n+time*.1,n*.73+time*.15,n*.4);
+      water.displace(rock,.22,.79);
+    });
+  };
 }
 
-// The camera follows the inside of a circular exhibition. Each piece faces the centre.
-export function exhibition(scene:THREE.Scene, glow:THREE.Texture, photo:THREE.Texture) {
-  const board=slate();
-  const objects=[board.group,crown(glow),television(photo)];
-  scene.add(...objects);
-  return (position:number,time:number,narrow:boolean)=>{
-    const sweep=THREE.MathUtils.smoothstep(position,2.01,2.15)
-      +THREE.MathUtils.smoothstep(position,2.17,2.31)
-      +THREE.MathUtils.smoothstep(position,2.33,2.47)
-      +THREE.MathUtils.smoothstep(position,2.49,2.675);
-    const angle=sweep*Math.PI/2;
-    board.hinge.rotation.z=.105+.17*(1+Math.sin(time*1.87));
-    objects.forEach((obj,i)=>{
-      obj.visible=position>2.005 && position<2.68;
-      const theta=(i+1)*Math.PI/2;
-      obj.position.set(8.45*Math.sin(theta),.57+.1*Math.sin(time+i),-18-8.45*Math.cos(theta));
-      obj.rotation.set(.1+.124*Math.sin(time*.66+i),-theta+.24*Math.sin(time*.64+i),.07*Math.cos(time*.62+i),"YXZ");
-      obj.scale.setScalar(narrow ? .82 : 1.17);
+export function exhibition(scene:THREE.Scene,glow:THREE.Texture,rosary:THREE.Group,water:ReturnType<typeof current>,stones:THREE.BufferGeometry[],material:THREE.Material){
+  const pieces=[rosary,eye(glow),voice(glow),crown(glow)];
+  scene.add(...pieces);
+  const debris=pieces.map((_,i)=>stoneField(scene,stones,material,water,i));
+  return (p:number,time:number,camera:THREE.PerspectiveCamera)=>{
+    const narrow=camera.aspect<.9, compact=narrow&&camera.aspect>.52;
+    const sweep=smoothstep(p,1.38,1.89)-1+smoothstep(p,2.012,2.148)
+      +smoothstep(p,2.17,2.31)+smoothstep(p,2.33,2.47)+smoothstep(p,2.5,2.71);
+    const halfWidth=Math.tan(THREE.MathUtils.degToRad(camera.fov/2))*camera.aspect;
+    // Follow the rotating meadow along an open arc. Extend both ends beyond
+    // the frustum so distant stations never wrap back into the shot.
+    pieces.forEach((obj,i)=>{
+      const off=i-sweep;
+      const angle=THREE.MathUtils.clamp(off,-1,1)*Math.PI/2;
+      const z=-26-4.5*(1-Math.cos(angle));
+      const depth=Math.max(8,camera.position.z-z);
+      const edge=halfWidth*depth+(narrow?2.9:4.5);
+      obj.position.set(off*edge,(narrow?(compact?1.12:1):.43)+.12*Math.sin(time+i),z);
+      obj.rotation.set(.08+.14*Math.sin(time*.72+i),angle*.47+.25*Math.sin(time*.68+i),.098*Math.sin(.72*time+i),"YXZ");
+      obj.scale.setScalar(i===0?(narrow?(compact?.72:.83):1.06):(narrow?(compact?.77:.89):i===3?1.05:1.17));
+      water.displace(obj,.34,.73);
+      debris[i](obj.position,time,narrow,Math.abs(off)<1.6&&p>1.32&&p<2.88);
     });
-    return angle;
+    return -sweep*Math.PI/2;
   };
 }

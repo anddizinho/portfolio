@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "../site-image";
+import { sitePath } from "../site-path";
 import { readPage } from "../site-data";
 import published from "../published-bio.json";
 import { ArrowLeft, ArrowUpRight } from "lucide-react";
@@ -88,7 +89,7 @@ function Release({ release, dailymotionPlayerId }: { release: BioRelease; dailym
   const caption = release.caption;
   const announcement = [release.badge, caption].filter(Boolean).join(" / ");
   const titleText = <SetTitle title={release.title} />;
-  const art = release.image && <Image src={release.image} alt={release.alt} width={960} height={960} sizes="(max-width: 600px) 120px, 220px" />;
+  const art = release.image && <Image src={release.image} loading="eager" alt={release.alt} width={960} height={960} sizes="(max-width: 600px) 120px, 220px" />;
   return <article className="bio-release">
     {announcement && <div className="bio-release-caption bio-ink">{release.href
       ? <a href={release.href} {...external}>{announcement}</a> : announcement}</div>}
@@ -148,9 +149,23 @@ function ContactLinks({ email, whatsapp, whatsappLabel }: Pick<BioData, "email" 
 export default function Bio() {
   const [data, setData] = useState(() => currentBio(published as BioData));
   const [kitOpen, setKitOpen] = useState(false);
+  const [kitReady, setKitReady] = useState(false);
   const kitButton = useRef<HTMLButtonElement>(null);
   const kitPanel = useRef<HTMLElement>(null);
+  function closeKit() {
+    if (location.hash === "#media-kit") history.replaceState(history.state, "", location.pathname + location.search);
+    setKitOpen(false);
+  }
   const kitWasOpened = useRef(false);
+  useEffect(() => {
+    const syncKit = () => {
+      setKitOpen(window.location.hash === "#media-kit");
+      setKitReady(true);
+    };
+    syncKit();
+    window.addEventListener("hashchange", syncKit);
+    return () => window.removeEventListener("hashchange", syncKit);
+  }, []);
   useEffect(() => {
     if (!kitOpen) {
       kitPanel.current?.querySelectorAll("video").forEach((video) => video.pause());
@@ -161,11 +176,10 @@ export default function Bio() {
     kitWasOpened.current = true;
     kitPanel.current?.scrollTo({ top: 0 });
     const focusBack = window.setTimeout(() => kitPanel.current?.querySelector<HTMLButtonElement>("button")?.focus({ preventScroll: true }), 80);
-    const close = (event: KeyboardEvent) => { if (event.key === "Escape") setKitOpen(false); };
+    const close = (event: KeyboardEvent) => { if (event.key === "Escape") closeKit(); };
     window.addEventListener("keydown", close);
     return () => { window.clearTimeout(focusBack); window.removeEventListener("keydown", close); };
   }, [kitOpen]);
-  function closeKit() { setKitOpen(false); }
   useEffect(() => {
     if (window.parent !== window && new URLSearchParams(window.location.search).get("preview") === "editor") {
       const receive = (event: MessageEvent) => {
@@ -182,10 +196,15 @@ export default function Bio() {
     }).catch(() => {});
     return () => abort.abort();
   }, []);
-  return <main className="bio" data-kit-open={kitOpen}>
+  return <main id={kitReady ? undefined : "media-kit"} className="bio" data-kit-open={kitOpen}>
     <InkTexture />
     <Backdrop video={data.backgroundVideo} poster={data.backgroundPoster} dailymotionPlayerId={data.dailymotionPlayerId} />
     <h1 className="sr-only">{data.name}</h1>
+    <a className="bio-return-3d" href={sitePath("/bio/")} aria-label="Voltar à bio 3D" title="Voltar à bio 3D">
+      <svg viewBox="-100 -100 200 200" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="7">
+        <path d="M-32 -72L32 68M32 -72L-32 68M0 -85V-18M-51 -12L0 48L51 -12M0 48V88" />
+      </svg>
+    </a>
     <nav className="bio-socials" aria-label="Redes sociais" inert={kitOpen}>
       {data.socials.map(({ label, url }, index) => {
         const icon = socialIcons[label] ?? socialIcons[["Instagram", "YouTube", "TikTok", "X / Twitter", "SoundCloud"][index]];

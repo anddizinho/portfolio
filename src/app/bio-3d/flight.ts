@@ -41,27 +41,42 @@ export function lightTunnel() {
   return mesh;
 }
 
-const euler = new THREE.Euler();
-const rotation = new THREE.Quaternion();
-export function flightPose(joints: Map<string,THREE.Bone>, amount:number, time:number) {
-  function set(name:string,x:number,y=0,z=0) {
-    rotation.setFromEuler(euler.set(x,y,z,"ZXY"));
-    joints.get(name)?.quaternion.slerp(rotation,amount);
-  }
-  const breath=Math.sin(time*1.73);
-  const kick=Math.sin(time*2.2);
-  set("Torso",-.16+.042*breath,.12,-.09);
-  set("Neck",-.73-.054*breath,-.067,.1);
-  set("ShoulderL",-2.53+.07*breath,.06,.46);
-  set("ElbowL",-.1,0,-.047);
-  set("WristL",.012,.05,.12);
-  set("ShoulderR",.18+.11*breath,-.08,-.52+.064*kick);
-  set("ElbowR",-.52+.09*kick,-.09,-.14);
-  set("WristR",.16,.1,-.17);
-  set("HipL",.09+.1*kick,0,.1);
-  set("HipR",-.31-.09*kick,0,-.22);
-  set("KneeL",.21+.11*kick);
-  set("KneeR",.96-.19*kick);
-  set("AnkleR",.57);
-  set("AnkleL",.61);
+
+export function planets(scene:THREE.Scene){
+  const group=new THREE.Group();
+  scene.add(group);
+  const orbs=Array.from({length:5},(_,i)=>{
+    const material=new THREE.ShaderMaterial({
+      uniforms:{tint:{value:new THREE.Color([0x5379cd,0x7665bb,0x4088bb,0x463c93,0x6188bd][i])}},
+      vertexShader:`varying vec3 n,p;
+        void main(){n=normalMatrix*normal;p=position;
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+      fragmentShader:`uniform vec3 tint;varying vec3 n,p;
+        void main(){
+          vec3 normal=normalize(n);
+          float rim=pow(max(0.,1.-normal.z),3.);
+          float light=max(0.,dot(normal,normalize(vec3(.4,.6,-.42))));
+          float bands=.71+.12*sin(p.y*27.+sin(p.x*4.))+.05*cos(p.y*104.+p.z*7.);
+          gl_FragColor=vec4(tint*(bands*light+.55*rim)+vec3(.005,.01,.035),1.);
+        }`
+    });
+    const body=new THREE.Mesh(new THREE.SphereGeometry(1,36,24),material);
+    if(i%2===0){
+      const ring=new THREE.Mesh(new THREE.RingGeometry(1.24,1.91,96),new THREE.MeshBasicMaterial({color:0x759cff,side:THREE.DoubleSide,transparent:true,opacity:.3}));
+      ring.rotation.x=1.31;body.add(ring);
+    }
+    group.add(body);return body;
+  });
+  return (time:number,p:number,aspect:number,z:number)=>{
+    group.visible=p>6.42;
+    if(!group.visible)return;
+    group.position.z=z;
+    orbs.forEach((body,i)=>{
+      const t=(time*.043+i*.2+p*.25)%1;
+      const size=THREE.MathUtils.smoothstep(p,6.42,6.9)*THREE.MathUtils.smoothstep(t,0,.15);
+      body.scale.setScalar(size*(.81+.26*(i%3)));
+      body.position.set((i%2?-1:1)*Math.min(6,6*aspect),2.25*Math.sin(i*2.2+.7),-30+31*t);
+      body.rotation.set(.08*Math.sin(time*.3),.16*Math.cos(time*.1),i*.6+.3);
+    });
+  };
 }

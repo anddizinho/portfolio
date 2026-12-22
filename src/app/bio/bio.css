@@ -608,3 +608,30 @@ html:has(.bio), body:has(.bio) { overflow: hidden; overscroll-behavior: none; }
 @media (prefers-reduced-motion: reduce) { .bio-kit-video-motion { animation: none; } }
 
 .bio-profile :is(.bio-description, .bio-tagline) { font-weight: 400; }
+
+/* Direct kit links should never paint the release artwork while React hydrates. */
+.bio#media-kit:target :is(.bio-socials,.bio-content,.bio-media-kit,.bio-audio) { visibility:hidden; opacity:0; pointer-events:none; }
+.bio#media-kit:target .bio-kit-panel { transform:translateX(0); visibility:visible; transition:none; }
+.bio#media-kit:target .bio-backdrop { width:200vw; transform:translateX(-50%); transition:none; }
+.bio .bio-return-3d {
+  position: absolute;
+  z-index: 20;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: max(12px, env(safe-area-inset-bottom));
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border: 1px solid #a2d6ffac;
+  border-radius: 50%;
+  color: #def7ff;
+  background: radial-gradient(circle, #123e84, #030d2cef 72%);
+  box-shadow: 0 0 16px #0655db55, inset 0 0 7px #318dff70;
+}
+.bio-return-3d svg { width: 34px; filter: drop-shadow(0 0 3px #6abbff); }
+.bio .bio-return-3d:is(:hover,:focus-visible) { outline: 2px solid #64ceff; outline-offset: 3px; }
+.bio:is([data-kit-open="true"],#media-kit:target) .bio-return-3d {
+  top: max(14px, env(safe-area-inset-top));
+  bottom: auto;
+}
