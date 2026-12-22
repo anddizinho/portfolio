@@ -98,6 +98,7 @@ export function mountStage(
     opening.add(mesh);
     return {mesh,anchor};
   });
+  const orbitAxis=new THREE.Vector3(0,0,1);
   const origins = runes.map(rock=>rock.position.clone());
   const chips = new THREE.InstancedMesh(meteor(27,mobile?0:2),rockMaterial,mobile ? 145 : 740);
   const chip = new THREE.Object3D();
@@ -365,13 +366,15 @@ export function mountStage(
     particles.material.uniforms.fade.value = (1-.46*dash)*(1+.53*gallery+.58*(1-smoothstep(position,.8,1.14)));
     chips.rotation.z = -time*.041;
     opening.visible = position < 1.65;
-    opening.rotation.z = .24*position + .092*Math.sin(.43*time);
+    // Orbit each ring by scroll distance without spinning the glyphs or the X.
+    const arc=calm?0:Math.min(position,1.55)*Math.PI;
+    opening.rotation.z = .092*Math.sin(.43*time);
     opening.scale.setScalar(narrow ? .68 : 1);
     opening.updateMatrixWorld();
     strands.material.uniforms.time.value=time;
     refraction.scale.setScalar(1.9+.48*Math.sin(time*2.1));
     if (opening.visible) runes.forEach((rock,i) => {
-      rock.position.copy(origins[i]);
+      rock.position.copy(origins[i]).applyAxisAngle(orbitAxis,arc*(i<8?.76:.43));
       rock.position.y += .118*Math.sin(time*.76+i);
       rock.position.x += .064*Math.cos(time*.52+i);
       water.displace(rock,.22,.98);
@@ -379,7 +382,7 @@ export function mountStage(
       rock.material.opacity=.8+.2*Math.sin(time*2.1+i*1.5);
     });
     if(opening.visible)fragments.forEach(({mesh,anchor},i)=>{
-      mesh.position.copy(anchor);
+      mesh.position.copy(anchor).applyAxisAngle(orbitAxis,arc*(i<8?.76:.43));
       mesh.position.y+=.115*Math.sin(time*.61+i);
       mesh.rotation.set(i+time*.083,i*1.63+time*.12,.41*i+time*.045);
       water.displace(mesh,.25,1.06);
