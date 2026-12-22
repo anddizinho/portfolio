@@ -273,7 +273,8 @@ export function mountStage(
   let pan = 0;
   let tilt = 0;
   let narrow = false;
-  let quality = mobile?.89:1;
+  let quality = 1;
+  let fastWindows = 0;
   let frameTime = 24;
   let samples = 0;
   let lastTag = 0;
@@ -289,10 +290,13 @@ export function mountStage(
       frameTime = .94*frameTime + elapsed*.06;
       if (++samples >= (mobile?32:50)) {
         samples = 0;
+        // Require two smooth sampling windows before increasing mobile resolution.
+        if (mobile) fastWindows = frameTime < 20 ? fastWindows + 1 : 0;
         const next = mobile
-          ? clamp(quality-(frameTime>25?.12:0),.6,.89)
+          ? clamp(quality+(frameTime>27?-.11:fastWindows>=2?.055:0),.78,1.22)
           : clamp(quality+(frameTime>40?-.15:frameTime<21?.075:0),.58,1);
         if (Math.abs(next-quality) > .01) {
+          fastWindows = 0;
           quality = next;
           resize();
         }
@@ -558,7 +562,10 @@ export function mountStage(
     camera.fov = THREE.MathUtils.clamp(54 / Math.min(1,camera.aspect*1.82), 54, 73);
     camera.updateProjectionMatrix();
     sky.material.uniforms.aspect.value = camera.aspect;
-    renderer.setPixelRatio(quality * Math.min(mobile?1:1.45, window.devicePixelRatio, Math.sqrt((mobile ? 315000 : 1750000) / (width*height))));
+    const density = mobile
+      ? Math.min(quality, window.devicePixelRatio, Math.sqrt(500000 / (width*height))*Math.min(1,quality))
+      : quality * Math.min(1.45, window.devicePixelRatio, Math.sqrt(1750000 / (width*height)));
+    renderer.setPixelRatio(density);
     renderer.setSize(width,height,false);
     particles.material.uniforms.height.value = canvas.height;
     lensFX.resize();

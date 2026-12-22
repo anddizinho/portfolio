@@ -5,17 +5,36 @@ const phoneLens = `
   varying vec2 vUv;
   uniform sampler2D image,depth;
   uniform vec2 range,pixel,pointer;
-  uniform float time,water,flare,strength,focus;
+  uniform float time,flare,strength,focus;
+
+  // Short FXAA search in the existing pass. Skip directional taps on flat areas.
+  float lumaAt(vec2 uv){
+    return dot(texture2D(image,uv).rgb,vec3(.299,.587,.114));
+  }
+  vec3 fxaa(vec2 uv){
+    vec3 center=texture2D(image,uv).rgb;
+    float mid=dot(center,vec3(.299,.587,.114));
+    vec2 h=pixel*.65;
+    float nw=lumaAt(uv+vec2(-h.x,h.y)), ne=lumaAt(uv+h);
+    float sw=lumaAt(uv-h), se=lumaAt(uv+vec2(h.x,-h.y));
+    float lo=min(mid,min(min(nw,ne),min(sw,se)));
+    float hi=max(mid,max(max(nw,ne),max(sw,se)));
+    if(hi-lo<max(.025,hi*.16))return center;
+    vec2 dir=vec2(nw+ne-sw-se,nw+sw-ne-se);
+    float bias=max(.008,(nw+ne+sw+se)*.03125);
+    dir=clamp(dir/(min(abs(dir.x),abs(dir.y))+bias),-4.,4.)*pixel/6.;
+    vec3 edge=.5*(texture2D(image,uv-dir).rgb+texture2D(image,uv+dir).rgb);
+    return mix(center,edge,.82);
+  }
   void main(){
     vec2 aspect=vec2(pixel.y/pixel.x,1.);
     vec2 p=(vUv-pointer)*aspect;
     float reach=min(aspect.x,1.);
     float touch=strength*max(0.,1.-dot(p,p)*44./(reach*reach));
-    vec2 wave=sin(vUv.yx*vec2(12.,8.)+vec2(time,-time*.72)+vUv*4.);
-    vec2 uv=vUv+(.005*water*wave-.18*p*touch*touch)/aspect;
+    vec2 uv=vUv-.18*p*touch*touch/aspect;
     float z=texture2D(depth,uv).r;
     float d=range.x*range.y/(range.y-z*(range.y-range.x));
-    vec3 color=texture2D(image,uv).rgb;
+    vec3 color=fxaa(uv);
     float haze=smoothstep(10.,25.,d)*(1.-step(.99999,z));
     if(haze>.1 || d<focus*.64 || touch>.01){
       vec2 delta=pixel*(haze*2.2+touch*2.+max(0.,1.-d/focus)*4.);
@@ -29,7 +48,7 @@ const phoneLens = `
     gl_FragColor=vec4(color*(1.-r*.94),1.);
     #include <colorspace_fragment>
     float grain=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))+floor(time*17.)*.0162));
-    gl_FragColor.rgb+=(grain-.5)*.068;
+    gl_FragColor.rgb+=(grain-.5)*.034;
   }`;
 
 export function lens(renderer: THREE.WebGLRenderer, camera: THREE.PerspectiveCamera, mobile: boolean) {
