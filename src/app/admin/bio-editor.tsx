@@ -261,7 +261,7 @@ export function BioEditor({ active, onChangeArea, onLogout }: { active: boolean;
     </div>
     {preview && <aside className="dashboard-preview">
       <header><strong>Prévia da Bio</strong><small>Rascunho</small></header>
-      <iframe ref={frame} src={sitePath("/bio/?preview=editor")} title="Prévia da Bio" onLoad={broadcast} />
+      <iframe ref={frame} src={sitePath("/bio/completa/?preview=editor")} title="Prévia da Bio" onLoad={broadcast} />
     </aside>}
   </main>;
 }
