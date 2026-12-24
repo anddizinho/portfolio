@@ -12,7 +12,7 @@ export function space(footage:THREE.VideoTexture,mobile=false) {
   const sky = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
     depthTest: false, depthWrite: false,
     defines: { OCTAVES:5, PHONE:mobile?1:0 },
-    uniforms: { noiseMap:{value:noiseMap}, footage:{value:footage}, veil:{value:0}, time: { value: 0 }, green: { value: 0 }, aspect: { value: 1 }, light: { value: 0 }, fire: { value: 0 }, dusk: { value: 0 } },
+    uniforms: { noiseMap:{value:noiseMap}, footage:{value:footage}, veil:{value:0}, tank:{value:0}, time: { value: 0 }, green: { value: 0 }, aspect: { value: 1 }, light: { value: 0 }, fire: { value: 0 }, dusk: { value: 0 } },
     vertexShader: `
       varying vec2 vUv;
       void main() {
@@ -23,7 +23,7 @@ export function space(footage:THREE.VideoTexture,mobile=false) {
     fragmentShader: `
       varying vec2 vUv;
       uniform sampler2D footage,noiseMap;
-      uniform float veil;
+      uniform float veil,tank;
       uniform float time, green, aspect, light, fire, dusk;
       vec3 skyFilm(vec2 at,float blur){
         vec2 d=blur*vec2(.5625,1.);
@@ -84,7 +84,17 @@ export function space(footage:THREE.VideoTexture,mobile=false) {
         color += green*vec3(.013,.29,.32)*cloud*exp(-length(p-vec2(.17,.12))*4.);
         color=mix(color,vec3(.003,.013,.06),dusk);
         // Composite only in the sky. All foreground geometry is drawn later.
-        if(veil>.001){
+        if(tank>.001){
+          // Square footage behind the X, feathered into the existing sky.
+          float size=mix(.82,1.14,smoothstep(.55,1.45,aspect));
+          vec2 uv=.5+p/size;
+          float edge=length((uv-.5)*2.);
+          float mist=1.-smoothstep(.48,.995,edge+.08*(cloud-.5));
+          if(mist>.001){
+            vec3 live=texture2D(footage,uv).rgb;
+            color+=live*vec3(.48,.61,.76)*mist*tank;
+          }
+        }else if(veil>.001){
           float wide=smoothstep(.78,1.38,aspect);
           vec2 center=vec2(.5,mix(.726,.669,wide));
           vec2 size=vec2(1.77778/aspect,1.)*mix(.505,.738,wide);

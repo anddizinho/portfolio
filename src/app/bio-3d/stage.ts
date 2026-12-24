@@ -266,6 +266,7 @@ export function mountStage(
   let position = 0;
   let pursuit=0;
   let frame = 0;
+  let tankFade = 0;
   let time = 0, travelTime=0, orbitTime=0;
   let previous = 0;
   let pointerX = 0;
@@ -435,7 +436,12 @@ export function mountStage(
     forest.wind.value = field.wind.value = time+position*2;
     if (forest.group.visible && (!mobile || position<2.18)) relic.swing(time,calm ? 0 : clamp((position-last)/dt,-1,1));
 
-    clip.play(!document.hidden && !calm && position>4.91 && position<5.95);
+    const tank = !calm && !document.hidden && position<1;
+    clip.play(tank || (!document.hidden && !calm && position>4.91 && position<5.95));
+    const showTank = tank && clip.material.map===clip.stream && clip.stream.image.readyState>=2;
+    tankFade = showTank ? Math.min(1,tankFade+dt*2.4) : 0;
+    sky.material.uniforms.tank.value = tankFade*(1-smoothstep(position,.04,1));
+    sky.material.uniforms.footage.value = showTank ? clip.stream : skyStream;
     projection.play(!document.hidden && !calm && position>2.63 && position<3.57);
     const through=smoothstep(position,3.12,3.5);
     portal.scale.setScalar(narrow ? .86 : 1);

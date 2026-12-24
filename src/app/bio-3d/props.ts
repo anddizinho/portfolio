@@ -275,7 +275,7 @@ export function film(url: string, poster: THREE.Texture, refresh: () => void, as
     refresh();
   };
   return {
-    material,
+    material, stream,
     play(active: boolean) {
       if (active===playing) return;
       playing=active;
