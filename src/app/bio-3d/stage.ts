@@ -204,7 +204,7 @@ export function mountStage(
   const stageScreen = new THREE.Mesh(new THREE.PlaneGeometry(2.32,4.22),projection.material);
   stageScreen.position.z=-.04;
   portal.add(stageScreen);
-  const clip = film(sitePath("/sites/bio/motion-tech-funk.mp4"),photos[0],schedule,1);
+  const clip = film(sitePath("/sites/bio/motion-tech-funk.mp4?v=ida-volta"),photos[0],schedule,1);
   const album = new THREE.Mesh(new THREE.PlaneGeometry(3.65,3.65),new THREE.MeshBasicMaterial({
     map:texture(cover,2.45), transparent:true, side:THREE.DoubleSide, alphaTest:.02, fog:false,
   }));
