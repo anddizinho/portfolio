@@ -74,6 +74,7 @@ function CopyEmail({email}:{email:string}){
 export function InteractiveBio() {
   const [bio, setBio] = useState(() => currentBio(published as BioData));
   const [active, setActive] = useState(0);
+  const [gallery,setGallery] = useState<"Fotos"|"Vídeos"|null>(null);
   const [work, setWork] = useState(-1);
   const [area, setArea] = useState(-1);
   const [loaded, setLoaded] = useState(0);
@@ -202,10 +203,10 @@ export function InteractiveBio() {
     poster,
   ][active] : poster;
   const copy = [
-    [bio.name, "Drag queen, DJ, performer e apresentadora de Aracaju. Funk brasileiro, techno e fantasia queer entre a pista e o palco."],
+    [bio.name, "Drag queen, DJ, performer e apresentadora baseada em São Paulo. Do funk brasileiro ao techno, Xandrielly leva a fantasia queer da pista ao palco."],
     ["O corpo em disputa", "Xandrielly Xandon cria personagens que se apropriam dos símbolos usados para condenar corpos LGBTQIA+. O que já foi estigma vira figurino, gesto e provocação política. Na cabine, a mother da Haus of Xandon cruza o tamborzão do funk brasileiro com o pulso do techno."],
-    project ?? ["De Aracaju a São Paulo", "Em Aracaju, Xandrielly descobriu a arte drag nos shows de Danny Cowlt e Stripperella Über. Depois, viu Alaska Thunderfuck em RuPaul’s Drag Race. Começou a se montar em 2018, ano em que participou da Pós-Parada LGBT+ da Anhembi Morumbi, em São Paulo. Em 2019, vieram a Haus of Xandon e o documentário da CARAS Brasil."],
-    ["Das redes ao palco", "As personagens de Xandrielly saem das redes e ganham o palco. Como performer, DJ e apresentadora, passou pelo Realness Festival e por festas como Baile da Sasha, Minhoqueens e Move Nite. Sua trajetória liga Aracaju a palcos de São Paulo, Rio de Janeiro, Vitória, Palmas e Florianópolis."],
+    project ?? ["De Aracaju a São Paulo", "A série Drag: A Arte da Resistência, da CARAS Brasil, acompanha Xandrielly e a Haus of Xandon. Hoje em São Paulo, a artista já se apresentou na Blue Space. Foi em Aracaju, nos shows de Danny Cowlt e Stripperella Über, que descobriu a arte drag."],
+    ["Das redes ao palco", "Desde as primeiras montações em 2018, Xandrielly já levou suas personagens ao Realness Festival, ao Baile da Sasha e à Minhoqueens. Seus shows passaram por São Paulo, Rio de Janeiro, Vitória, Palmas e Florianópolis."],
     [title, "Xandrielly mistura funk brasileiro e techno em um set que vai de MC Carol, Irmãs de Pau e Lia Clark ao pop de Charli XCX e Britney Spears."],
     ["Outras peles", "Nas montações de Xandrielly, a diva pop e a criatura de filme de terror cabem no mesmo corpo."],
     ["Vamos criar uma experiência?", "DJ sets, performances drag e apresentação de eventos."],
@@ -244,6 +245,11 @@ export function InteractiveBio() {
         {project && projectLink && <a className="xx-listen" href={projectLink} {...external}>{project[2]} <ArrowUpRight /></a>}
         {active === 4 && release?.href && <a className="xx-listen" href={sitePath(release.href)} {...external}>{release.linkText || "Ouvir set"} <ArrowUpRight /></a>}
       </section>}
+      {active>=0 && <div className="xx-tools">
+        <button onClick={()=>setGallery(active===3?"Vídeos":"Fotos")}>Fotos e vídeos</button>
+        <a href={sitePath("/sites/bio/documents/xandrielly-bio.pdf")} download>Bio PDF ↓</a>
+      </div>}
+      {gallery && <MediaViewer initial={gallery} close={()=>setGallery(null)} />}
       <footer>
         <a href={active === chapters.length ? "#inicio" : active === 2 && area<2 ? "#projeto-"+(area+2) : active===5 ? work>=0 ? "#casca" : "#foto-1" : active<0 ? "#capitulo-6" : `#capitulo-${active + 1}`} aria-label={active === chapters.length ? "Voltar ao início" : "Próximo capítulo"}><ArrowDown /></a>
         {contact && <a href={contact} {...external}>{bio.whatsapp && <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fillRule="evenodd" d="M12 1a11 11 0 0 0-9.6 16.4L1 23l5.8-1.5A11 11 0 1 0 12 1Zm0 2a9 9 0 1 1-4.7 16.7l-3.5.9.9-3.5A9 9 0 0 1 12 3Zm-4 4q1-.5 1.5.5l1 2.3q.2.5-1 1.6 1.2 2.5 3.8 3.4l1.3-1.5 3 1.4q.5.3 0 1.5c-1.4 3.6-7.6.2-9.8-3C6 10.9 5.9 8.3 8 7Z"/></svg>} Contratar <ArrowUpRight /></a>}
@@ -251,4 +257,40 @@ export function InteractiveBio() {
       </footer>
     </div>
   </main>;
+}
+
+const films = [
+  ["No tanque","motion-tech-funk.mp4","motion-poster.webp"],
+  ["Na cabine","ceu-dj.mp4","cover-funk-x-tech.png"],
+  ["Metamorfose","dreamina-background.mp4","dreamina-poster.webp"],
+];
+
+function MediaViewer({initial,close}:{initial:"Fotos"|"Vídeos";close:()=>void}){
+  const dialog=useRef<HTMLDialogElement>(null);
+  const start=useRef(0);
+  const [tab,setTab]=useState(initial);
+  const [index,setIndex]=useState(0);
+  const video=tab==="Vídeos";
+  const count=video?films.length:photos.length;
+  const step=(n:number)=>setIndex(i=>(i+n+count)%count);
+  useEffect(()=>{dialog.current?.showModal();},[]);
+  return <dialog className="xx-viewer" ref={dialog} aria-label="Fotos e vídeos" onClose={close}
+    onKeyDown={e=>{
+      if(e.key==="ArrowLeft")step(-1);
+      if(e.key==="ArrowRight")step(1);
+    }}>
+    <div>{(["Fotos","Vídeos"] as const).map(t=><button key={t} aria-pressed={tab===t} onClick={()=>{setTab(t);setIndex(0)}}>{t}</button>)}
+      <button onClick={close} aria-label="Fechar galeria">✕</button></div>
+    <figure onTouchStart={e=>{start.current=e.touches[0].clientX}} onTouchEnd={e=>{
+      const dx=start.current-e.changedTouches[0].clientX;
+      if(Math.abs(dx)>42)step(Math.sign(dx));
+    }}>
+      {video?<video key={index} controls muted playsInline preload="metadata" aria-label={films[index][0]}
+        poster={sitePath("/sites/bio/"+films[index][2])} src={sitePath("/sites/bio/"+films[index][1])} />:
+        <Image fill unoptimized alt={"Xandrielly Xandon, retrato "+(index+1)} src={"/sites/bio/press/photo-"+photos[index]+".jpg"} />}
+    </figure>
+    <div><button aria-label="Anterior" onClick={()=>step(-1)}>←</button>
+      <span aria-live="polite">{video?films[index][0]+" · ":""}{index+1} / {count}</span>
+      <button aria-label="Próximo" onClick={()=>step(1)}>→</button></div>
+  </dialog>;
 }

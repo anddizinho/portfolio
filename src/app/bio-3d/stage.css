@@ -273,3 +273,25 @@ body:has(.xx-bio) nextjs-portal { display:none; }
   .xx-screen canvas {height:100lvh; top:50%; transform:translateY(-50%);}
 }
 .xx-bio[data-swipe="true"] .xx-screen { touch-action:none; }
+.xx-tools{position:absolute;top:max(20px,env(safe-area-inset-top));left:var(--pad);display:flex;gap:16px;font-size:14px;color:#cff1ff}
+.xx-tools>*{display:flex;align-items:center;min-height:42px;text-shadow:0 1px 6px #000}
+.xx-tools button,.xx-viewer button{cursor:pointer}
+.xx-viewer{margin:auto;width:min(92vw,760px);max-width:none;max-height:none;background:#030c21;color:white;border:1px solid #6bf7;border-radius:20px;padding:12px;font:16px Arial}
+.xx-viewer::backdrop{background:#010618ed}
+.xx-viewer figure{position:relative;height: min(72dvh, 880px, calc(100dvh - 142px));margin:0;touch-action:none}
+.xx-viewer :is(img,video){width:100%;height:100%;object-fit:contain}
+.xx-viewer div{display:flex;align-items:center;justify-content:space-between}
+.xx-viewer button{padding:0 14px;min-height:46px;font-size:17px}
+.xx-viewer button:last-child{margin-left:auto}
+.xx-viewer div:last-child button{font-size:26px;margin:0}
+.xx-viewer button[aria-pressed=true]{color:#72ceff;border-bottom:1px solid}
+html:has(.xx-viewer[open]){overflow:hidden}
+@media(max-width:760px){
+ .xx-copy[data-chapter] p,.xx-copy .xx-mail{font-size:16px;line-height:1.36;max-width:42ch}
+ .xx-screen[data-wall=true] .xx-tools{top:auto;bottom:calc(var(--bottom) + 58px);background:#020b21dc;border-radius:24px;padding:0 15px}
+}
+@media(max-height:680px){
+ .xx-copy[data-chapter] p{font-size:15px;line-height:1.28}
+ .xx-tools{top:8px}
+}
+@media(max-height:470px){.xx-copy[data-chapter]{max-height:calc(100dvh - 130px);overflow:auto;touch-action:pan-y}}

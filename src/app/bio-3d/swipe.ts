@@ -55,7 +55,7 @@ export function swipe(page:HTMLElement, getOffsets:()=>number[]) {
   function begin(e:PointerEvent){
     if(e.pointerType!=="touch")return;
     if(!e.isPrimary){cancel();return;}
-    if(e.target instanceof HTMLInputElement)return;
+    if(e.target instanceof HTMLInputElement || page.querySelector("dialog[open]"))return;
     finger=e.pointerId;
     x=e.clientX;
     y=e.clientY;
